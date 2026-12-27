@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "goals": [
+    { "id": "g-portfolio", "title": "Finish my portfolio", "description": "Show it to 3 clients", "emoji": "🎨", "color": "pink",
+      "startDate": "2026-12-01T00:00:00.000Z", "deadline": "2027-01-10T11:00:00.000Z", "progressMode": "milestones", "manualProgress": 0,
+      "milestones": [ { "id": "m1", "title": "Pick projects", "done": true }, { "id": "m2", "title": "Write case studies", "done": false } ],
+      "status": "active", "pinnedToWidget": true, "createdAt": "2026-12-01T00:00:00.000Z", "updatedAt": "2026-12-02T00:00:00.000Z" },
+    { "id": "g-ielts", "title": "IELTS 7.5", "color": "lavender", "startDate": "2026-11-01T00:00:00.000Z", "deadline": "2027-03-01T00:00:00.000Z",
+      "progressMode": "manual", "manualProgress": 40, "milestones": [], "status": "active", "pinnedToWidget": false,
+      "createdAt": "2026-11-01T00:00:00.000Z", "updatedAt": "2026-11-05T00:00:00.000Z", "someFutureField": { "keep": "me" } },
+    { "id": "g-misc", "title": "Be kinder", "color": "mint", "startDate": "2026-11-01T00:00:00.000Z", "deadline": "2027-11-01T00:00:00.000Z",
+      "progressMode": "time", "manualProgress": 0, "milestones": [], "status": "completed", "completedAt": "2026-12-10T00:00:00.000Z", "pinnedToWidget": false,
+      "createdAt": "2026-11-01T00:00:00.000Z", "updatedAt": "2026-12-10T00:00:00.000Z" }
+  ],
+  "tasks": [
+    { "id": "t1", "title": "Email clients", "categoryId": "cat-work", "priority": "high", "goalId": "g-portfolio", "completed": false, "order": 0,
+      "createdAt": "2026-12-01T00:00:00.000Z", "updatedAt": "2026-12-01T00:00:00.000Z" }
+  ],
+  "categories": [
+    { "id": "cat-work", "name": "Work", "color": "blue", "icon": "💼" }, { "id": "cat-personal", "name": "Personal", "color": "pink", "icon": "🌸" },
+    { "id": "cat-study", "name": "Study", "color": "lavender", "icon": "📚" }, { "id": "cat-other", "name": "Other", "color": "mint", "icon": "✨" }
+  ],
+  "habits": [ { "id": "h1", "name": "Drink water", "color": "mint", "schedule": { "type": "daily" }, "checkIns": ["2026-12-10"], "archived": false, "createdAt": "2026-12-01T00:00:00.000Z" } ],
+  "notes": [ { "id": "n1", "title": "Ideas", "content": "Pastel stickers", "color": "cream", "pinned": true, "createdAt": "2026-12-01T00:00:00.000Z", "updatedAt": "2026-12-01T00:00:00.000Z" } ]
+}

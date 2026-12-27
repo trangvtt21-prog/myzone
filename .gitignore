@@ -1,0 +1,9 @@
+node_modules/
+out/
+release/
+release-linux/
+test-results/
+playwright-report/
+*.log
+tests/private/
+dist-pwa

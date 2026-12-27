@@ -1,0 +1,401 @@
+/* =====================================================================
+   Sunflower Daylight (Theme Gallery id: "sunflower-daylight")
+   "Bloom at Your Own Pace"
+
+   Applied with <html data-palette="sunflower-daylight">; light/dark mode still
+   comes from data-theme. Everything is scoped to the palette, so the other
+   themes are unchanged. Change a colour here in the tokens, not in the rules.
+   Balance: mostly ivory and cream, then sage, with yellow only as an accent.
+   ===================================================================== */
+@import '@fontsource/lora/600.css';
+@import '@fontsource/lora/700.css';
+@import '@fontsource/lora/600-italic.css';
+
+/* ---------- Design tokens ---------- */
+:root[data-palette='sunflower-daylight'] {
+  /* primary */
+  --sd-sunflower: #F2BF4B;
+  --sd-sunshine: #F8D879;
+  --sd-honey: #E9B84F;
+  --sd-cream: #FFF5DE;
+  --sd-bg: #FFFDF7;
+  /* greens */
+  --sd-sage: #C8D7B8;
+  --sd-olive: #83966F;
+  --sd-botanical: #536448;
+  --sd-leaf: #A9BE91;
+  --sd-light-sage: #DCE6D2;
+  --sd-soft-gold: #F6DEA0;
+  /* neutrals */
+  --sd-card: #FFFFFF;
+  --sd-border: #F0E4CB;
+  --sd-text: #554A3E;
+  --sd-text-2: #887B68;
+  --sd-white: #FFFFFF;
+  /* derived for readable contrast (WCAG AA) on small text */
+  --sd-heading: #4E3E2E;
+  --sd-text-2-aa: #75684F; /* #887B68 is too light for small text */
+  --sd-honey-ink: #80570F;
+  --sd-on-sunflower: #4A3820;
+  --sd-sidebar-top: #E8EFDF;
+  --sd-sidebar-bottom: #D6E2CA;
+  --sb-text: #4E4537;
+  --sb-sub: #536448;
+  --sb-icon: #5F7349;
+  --sb-hover: rgba(255, 253, 247, 0.6);
+  --sb-active: #FFF9ED;
+  --sb-active-text: #4E3E2E;
+  --sb-line: rgba(131, 150, 111, 0.4);
+
+  --font-display: 'Lora', 'Georgia', serif;
+  --font-heading: 'Nunito', 'Quicksand', system-ui, sans-serif;
+  --heading: var(--sd-heading);
+
+  /* app-wide tokens (consumed by global.css) */
+  --bg: var(--sd-bg);
+  --bg-accent-1: var(--sd-cream);
+  --bg-accent-2: #FFF9ED;
+  --surface: var(--sd-card);
+  --surface-2: #FFFBF2;
+  --surface-3: #F8F1E0;
+  --text: var(--sd-text);
+  --text-soft: #64584A;
+  --muted: var(--sd-text-2-aa);
+  --border: var(--sd-border);
+  --border-strong: #E3CF9F;
+  --shadow-sm: 0 1px 2px rgba(200, 158, 60, 0.06), 0 3px 10px rgba(200, 158, 60, 0.07);
+  --shadow: 0 1px 3px rgba(200, 158, 60, 0.06), 0 8px 24px rgba(214, 170, 70, 0.11);
+  --shadow-lg: 0 14px 36px rgba(180, 138, 50, 0.18);
+  --focus: 0 0 0 3px rgba(201, 143, 43, 0.5);
+  --radius: 16px;
+  --radius-lg: 22px;
+
+  --c-pink: #E3A79D;      --c-pink-soft: #FCEDE7;      --c-pink-ink: #96504C;
+  --c-lavender: #BBAACB;  --c-lavender-soft: #F4EFF6;  --c-lavender-ink: #6D5A84;
+  --c-blue: #A5C4DA;      --c-blue-soft: #EBF3F7;      --c-blue-ink: #48687F;
+  --c-mint: #A9BE91;      --c-mint-soft: #EAF0E2;      --c-mint-ink: var(--sd-botanical);
+  --c-cream: #F2BF4B;     --c-cream-soft: #FFF3D2;     --c-cream-ink: var(--sd-honey-ink);
+  --c-peach: #EAB284;     --c-peach-soft: #FDF0E1;     --c-peach-ink: #935525;
+
+  --primary: var(--sd-honey);
+  --primary-strong: #C98F2B;
+  --primary-soft: #FFF3D2;
+  --primary-ink: var(--sd-honey-ink);
+  --success: var(--sd-botanical);
+  --danger: #A84A3E;
+  --danger-soft: #FCEAE4;
+
+  /* Statistics page: sage for done, sunflower for due */
+  --chart-done: #83966F;
+  --chart-due: #F6DEA0;
+  /* Growth pages: goals, habits, tasks, planned, remaining, overdue */
+  --ch-goal: #E9B84F;
+  --ch-habit: #A9BE91;
+  --ch-task: #83966F;
+  --ch-plan: #8C7B5E;
+  --ch-rest: #EDE8DA;
+  --ch-late: #B85A4C;
+  --ch-edge: rgba(94, 74, 30, 0.3);
+}
+
+/* Evening garden */
+:root[data-palette='sunflower-daylight'][data-theme='dark'] {
+  --sd-bg: #23251B;
+  --sd-card: #2D3024;
+  --sd-cream: #3B3826;
+  --sd-border: #45473A;
+  --sd-text: #F1E9D6;
+  --sd-heading: #FFF5DD;
+  --sd-text-2-aa: #C3B99F;
+  --sd-honey-ink: #F4CF78;
+  --sd-sidebar-top: #3E4933;
+  --sd-sidebar-bottom: #343E2B;
+  --sb-text: #FFF8E6;
+  --sb-sub: #FFF5D9;
+  --sb-icon: #FFF5D9;
+  --sb-hover: rgba(255, 245, 217, 0.15);
+  --sb-active: #FFF1CC;
+  --sb-line: rgba(255, 245, 217, 0.4);
+  --ch-plan: #C3B99F;
+  --ch-rest: #4A4E3D;
+  --ch-late: #EFA094;
+  --ch-task: #C8D7B8;
+  --ch-habit: #94AB7B;
+  --ch-edge: rgba(255, 255, 255, 0.2);
+  --bg-accent-1: #302D1E;
+  --bg-accent-2: #272C20;
+  --surface-2: #35382A;
+  --surface-3: #404434;
+  --text-soft: #DDD3BC;
+  --border-strong: #5B5D4B;
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.22);
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  --shadow-lg: 0 18px 44px rgba(0, 0, 0, 0.42);
+  --c-pink: #CF9690;      --c-pink-soft: rgba(217, 160, 155, 0.17);     --c-pink-ink: #F0C2BB;
+  --c-lavender: #AC9BBF;  --c-lavender-soft: rgba(179, 161, 196, 0.17); --c-lavender-ink: #DACDE6;
+  --c-blue: #8FAABF;      --c-blue-soft: rgba(157, 183, 203, 0.16);     --c-blue-ink: #C3D8E6;
+  --c-mint: #9DB085;      --c-mint-soft: rgba(183, 197, 164, 0.17);     --c-mint-ink: #CDDBB9;
+  --c-cream: #E0A93C;     --c-cream-soft: rgba(244, 201, 93, 0.16);     --c-cream-ink: #F4CF78;
+  --c-peach: #D49C70;     --c-peach-soft: rgba(223, 168, 124, 0.17);    --c-peach-ink: #F0C7A3;
+  --primary-strong: #F0BE58;
+  --primary-soft: rgba(244, 201, 93, 0.17);
+  --success: #CDDBB9;
+  --danger: #EFA094;
+  --danger-soft: rgba(239, 160, 148, 0.16);
+}
+
+/* ---------- Pictures ---------- */
+.sun-pic { display: block; pointer-events: none; user-select: none; -webkit-user-drag: none; }
+.sun-pic.evening, [data-theme='dark'] .sun-pic.day { display: none; }
+[data-theme='dark'] .sun-pic.evening { display: block; }
+.sun-mark { display: inline-block; width: 24px; height: auto; vertical-align: -4px; }
+.sun-mark.title-mark { width: 30px; margin-left: 2px; }
+/* Corner drawings sit behind the card's content. */
+.sun-deco { position: absolute; z-index: 0; height: auto; }
+.sun-sprig { width: 30px; right: 14px; bottom: 6px; }
+.sun-sprig-pair { width: 50px; right: 8px; bottom: 4px; }
+.sun-corner-leaves { width: 104px; right: 0; bottom: 0; }
+.sun-corner-flower { width: 90px; right: 0; bottom: 0; }
+.sun-edge-flower { width: 70px; left: 0; bottom: 0; }
+.sun-edge-bloom { width: 32px; right: 0; top: 46px; }
+[data-theme='dark'] .sun-deco { opacity: 0.82; }
+
+/* ---------- Background and type ---------- */
+[data-palette='sunflower-daylight'] .app-shell {
+  background:
+    radial-gradient(900px 460px at 98% -14%, #FFF0C2, transparent 64%),
+    radial-gradient(720px 480px at 6% 112%, #F1F5EA, transparent 62%),
+    var(--bg);
+}
+[data-palette='sunflower-daylight'][data-theme='dark'] .app-shell {
+  background: radial-gradient(820px 440px at 98% -12%, #3A3521, transparent 64%), var(--bg);
+}
+[data-palette='sunflower-daylight'] ::selection { background: #F8DF9C; color: #4A3820; }
+[data-palette='sunflower-daylight'] :is(h1, h2, h3) { color: var(--heading); }
+[data-palette='sunflower-daylight'] :is(.page-header, .hero) h1 { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.01em; }
+[data-palette='sunflower-daylight'] .page-header h1 { font-size: 30px; }
+[data-palette='sunflower-daylight'] .page { padding-top: 14px; }
+[data-palette='sunflower-daylight'] .page-header { margin-bottom: 18px; }
+
+/* ---------- Title bar ---------- */
+[data-palette='sunflower-daylight'] .titlebar .brand { color: var(--heading); }
+[data-palette='sunflower-daylight'] .titlebar .brand img { width: 22px; height: 22px; border-radius: 0; }
+[data-palette='sunflower-daylight'] .titlebar .brand::after { content: '✦' / ''; color: var(--sd-sunflower); font-size: 12px; margin-left: -2px; }
+
+/* ---------- Sidebar ---------- */
+[data-palette='sunflower-daylight'] .sidebar {
+  width: 236px; margin: 0 0 12px 12px; padding: 10px 12px 0; gap: 2px; position: relative;
+  border-radius: 26px; overflow-x: hidden; overflow-y: auto;
+  background:
+    radial-gradient(280px 220px at 0% 0%, rgba(255, 240, 194, 0.35), transparent 70%),
+    linear-gradient(180deg, var(--sd-sidebar-top), var(--sd-sidebar-bottom));
+  box-shadow: 0 6px 20px rgba(131, 150, 111, 0.2);
+}
+[data-palette='sunflower-daylight'] .sidebar.collapsed { width: 76px; }
+[data-palette='sunflower-daylight'] .sidebar::-webkit-scrollbar { width: 6px; }
+[data-palette='sunflower-daylight'] .sidebar::-webkit-scrollbar-thumb { background: var(--sb-line); border: 0; }
+[data-palette='sunflower-daylight'] .sidebar-brand { padding: 2px 4px 10px; }
+.sun-logo { width: 128px; height: auto; }
+.sidebar.collapsed .sun-logo { width: 62px; }
+[data-palette='sunflower-daylight'] .sidebar-brand .sb-title { color: var(--sb-text); font-weight: 800; margin-top: 4px; }
+[data-palette='sunflower-daylight'] .sidebar-brand .sb-sub { font-family: var(--font-display); font-weight: 600; color: var(--sb-sub); }
+[data-palette='sunflower-daylight'] .nav-item { color: var(--sb-text); padding: 7px 12px; font-size: 15px; flex-shrink: 0; }
+[data-palette='sunflower-daylight'] .nav-item .nav-icon { color: var(--sb-icon); }
+[data-palette='sunflower-daylight'] .nav-item:hover { background: var(--sb-hover); color: var(--sb-text); }
+[data-palette='sunflower-daylight'] .nav-item.active { background: var(--sb-active); color: #4E3E2E; box-shadow: inset 4px 0 0 var(--sd-sunflower), 0 3px 10px rgba(131, 150, 111, 0.22); position: relative; }
+[data-palette='sunflower-daylight'] .nav-item.active .nav-icon { background: transparent; color: #7A5526; }
+[data-palette='sunflower-daylight'] .nav-item.active::after { content: '★' / ''; position: absolute; right: 14px; color: var(--sd-sunflower); font-size: 16px; }
+[data-palette='sunflower-daylight'] .sidebar.collapsed .nav-item.active::after { display: none; }
+[data-palette='sunflower-daylight'] .sidebar .nav-item:focus-visible { box-shadow: 0 0 0 3px #B97F1D; }
+[data-palette='sunflower-daylight'] .sky-deco { display: block; flex: 1 1 0; min-height: 0; }
+[data-palette='sunflower-daylight'] .sidebar .sidebar-footer { margin-top: 0; }
+[data-palette='sunflower-daylight'] .sb-divider { background: var(--sb-line); }
+/* The garden has its own space under the last control and shrinks on short windows. */
+.sun-garden { position: relative; flex: 0 1 204px; min-height: 0; margin: 0 -12px; overflow: hidden; container-type: size; }
+.sun-garden .sun-pic { position: absolute; left: 0; bottom: 0; width: 100%; height: auto; }
+@container (max-height: 142px) { .sun-garden .sun-pic { bottom: auto; top: -72px; } }
+@container (max-height: 84px) { .sun-garden .sun-pic { visibility: hidden; } }
+.sidebar.collapsed .sun-garden { flex-basis: 110px; }
+.sidebar.collapsed .sun-garden .sun-pic { width: 150px; left: -30px; top: auto; bottom: 0; }
+
+/* ---------- Icon chips ---------- */
+[data-palette='sunflower-daylight'] .stat-icon .ico-chip { color: inherit; }
+
+/* ---------- Cards ---------- */
+[data-palette='sunflower-daylight'] .card { background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow); padding: 18px 20px; }
+[data-palette='sunflower-daylight'] .card.tinted { background: var(--tint-soft); }
+[data-palette='sunflower-daylight'] .card-title { margin-bottom: 10px; }
+[data-palette='sunflower-daylight'] .card-title h2 { font-size: 18px; }
+[data-palette='sunflower-daylight'] .card-title .btn-ghost { color: var(--sd-honey-ink); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: color-mix(in srgb, var(--sd-honey) 55%, transparent); padding-inline: 8px; }
+
+/* Stat tiles */
+[data-palette='sunflower-daylight'] .stat-tile { min-height: 104px; padding: 14px 40px 14px 18px; overflow: hidden; }
+[data-palette='sunflower-daylight'] .stat-tile > :not(.sun-pic) { position: relative; z-index: 1; }
+[data-palette='sunflower-daylight'] .stat-tile.tint-lavender { --c-lavender: var(--sd-sunflower); }
+[data-palette='sunflower-daylight'] .page-home .stat-tile.tint-blue { --tint-soft: #EAF0E2; --tint-ink: var(--sd-botanical); }
+[data-palette='sunflower-daylight'][data-theme='dark'] .page-home .stat-tile.tint-blue { --tint-soft: rgba(183, 197, 164, 0.24); --tint-ink: #DCE5D1; }
+[data-palette='sunflower-daylight'] .stat-icon { width: 58px; height: 58px; border-radius: 50%; }
+[data-palette='sunflower-daylight'] .stat-value { color: var(--heading); font-size: 28px; font-weight: 800; }
+[data-palette='sunflower-daylight'] .stat-label { color: var(--text-soft); font-size: 14px; }
+[data-palette='sunflower-daylight'] .stat-tile .stat-mark { position: absolute; right: 12px; bottom: 12px; width: 26px; }
+[data-palette='sunflower-daylight'] .ring .ring-label { color: var(--heading); font-weight: 800; }
+
+/* ---------- Welcome banner: morning sunshine ---------- */
+[data-palette='sunflower-daylight'] .hero {
+  display: block; min-height: 222px; padding: 0; border-radius: 24px;
+  border: 2px solid #FFFFFF; box-shadow: 0 0 0 1px var(--border), var(--shadow);
+  background: linear-gradient(100deg, #FFFDF7 0%, #FFF8E6 45%, #FFF0C2 100%);
+}
+[data-palette='sunflower-daylight'][data-theme='dark'] .hero { border-color: var(--border); box-shadow: var(--shadow); background: linear-gradient(100deg, #323426 0%, #3B3A29 50%, #38402F 100%); }
+[data-palette='sunflower-daylight'] .hero > div:first-child { position: relative; z-index: 1; max-width: 54%; padding: 22px 0 22px 30px; }
+[data-palette='sunflower-daylight'] .hero .hero-date { display: flex; align-items: center; gap: 9px; color: var(--sd-text); font-size: 15.5px; }
+[data-palette='sunflower-daylight'] .hero h1 { font-size: 42px; line-height: 1.2; margin-top: 4px; }
+.sun-mark.hero-flower { width: 36px; vertical-align: -8px; }
+[data-palette='sunflower-daylight'] .hero .quote { font-family: var(--font-display); font-style: italic; font-weight: 600; font-size: 18px; color: var(--sd-text); margin-top: 4px; }
+[data-palette='sunflower-daylight'] .hero .chip { padding: 7px 14px; font-size: 13.5px; }
+[data-palette='sunflower-daylight']:not([data-theme='dark']) .hero .chip { border-color: rgba(255, 255, 255, 0.9); }
+[data-palette='sunflower-daylight'][data-theme='dark'] .hero .chip { background: color-mix(in srgb, var(--tint) 30%, #2D3024); }
+.sun-banner { position: absolute; inset: 0 0 0 auto; width: 68%; }
+.sun-banner .sun-scene { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 100% 60%; -webkit-mask-image: linear-gradient(90deg, transparent, #000 38%); mask-image: linear-gradient(90deg, transparent, #000 38%); }
+.sun-petal { position: absolute; width: 26px; animation: sun-drift 7s ease-in-out infinite; }
+.sun-petal.p1 { left: 36%; top: 25%; }
+.sun-petal.p2 { left: 30%; top: 72%; width: 18px; rotate: 24deg; animation-delay: -2.4s; }
+.sun-petal.p3 { left: 48%; top: 46%; width: 14px; rotate: -40deg; animation-delay: -4.6s; opacity: 0.85; }
+@keyframes sun-drift { 0%, 100% { transform: translate(0, 0) rotate(0); } 50% { transform: translate(-8px, 9px) rotate(14deg); } }
+
+/* ---------- Home sections ---------- */
+[data-palette='sunflower-daylight'] .page-home { max-width: 1340px; padding-inline: 26px; }
+[data-palette='sunflower-daylight'] .page-home .card { overflow: hidden; }
+[data-palette='sunflower-daylight'] .page-home .grid-3 .card > :not(.sun-pic) { position: relative; z-index: 1; }
+
+[data-palette='sunflower-daylight'] .next-goal-card { padding-left: 74px; }
+[data-palette='sunflower-daylight'] .next-goal-card .card-title { margin-left: -54px; }
+[data-palette='sunflower-daylight'] .next-goal-card .cd-unit { background: linear-gradient(180deg, #FFF9ED, #FFF0C2); border: 1px solid #F6DEA0; border-radius: 16px; min-width: 80px; padding: 9px 12px; }
+[data-palette='sunflower-daylight'][data-theme='dark'] .next-goal-card .cd-unit { background: var(--surface-3); border-color: var(--border-strong); }
+[data-palette='sunflower-daylight'] .next-goal-card .countdown { gap: 12px; }
+[data-palette='sunflower-daylight'] .next-goal-card .cd-num { color: var(--heading); font-size: 28px; font-weight: 800; animation: none; }
+[data-palette='sunflower-daylight'] .next-goal-card .cd-label { color: var(--text-soft); }
+[data-palette='sunflower-daylight'] .next-goal-card .progress > span { background: linear-gradient(90deg, var(--sd-honey), var(--sd-sunflower) 60%, var(--sd-sunshine)); }
+[data-palette='sunflower-daylight'] .next-goal-card .ring { margin-right: 8px; }
+[data-palette='sunflower-daylight'] .next-goal-card .ring circle:last-child { stroke: var(--sd-sunflower); }
+[data-palette='sunflower-daylight'] .next-goal-due { display: flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 600; color: var(--c-mint-ink); }
+
+[data-palette='sunflower-daylight'] .next-goal-card > .row-between { margin-block: auto; }
+[data-palette='sunflower-daylight'] .page-home .grid-3 > .card { gap: 8px; }
+[data-palette='sunflower-daylight'] .page-home .grid-3 .card-title { margin-bottom: 4px; }
+
+[data-palette='sunflower-daylight'] .deadlines-card { padding-bottom: 50px; }
+[data-palette='sunflower-daylight'] .deadlines-card .sun-deco { width: 84px; }
+.dot-high { --tint: var(--c-pink); }
+.dot-medium { --tint: var(--sd-sunflower); }
+.dot-low { --tint: var(--c-blue); }
+.dot-goal { --tint: var(--c-lavender); }
+[data-palette='sunflower-daylight'] .deadline-row { padding: 6px 2px; }
+[data-palette='sunflower-daylight'] .deadline-dot { box-shadow: none; }
+[data-palette='sunflower-daylight'] .prio-badge { padding: 4px 12px; }
+
+[data-palette='sunflower-daylight'] .home-list { gap: 0; }
+[data-palette='sunflower-daylight'] .home-list .list-item { background: transparent; border: 0; border-bottom: 1px solid color-mix(in srgb, var(--border) 75%, transparent); border-radius: 0; padding: 8px 2px !important; }
+[data-palette='sunflower-daylight'] .home-list .list-item:last-child { border-bottom: 0; }
+[data-palette='sunflower-daylight'] .home-list .list-item:hover { background: color-mix(in srgb, var(--surface-3) 45%, transparent); }
+[data-palette='sunflower-daylight'] .home-habits .list-item .check { order: 9; }
+[data-palette='sunflower-daylight'] .home-list .item-title { font-weight: 600; }
+/* Reserve the corner for the drawing, so it never sits under a row. */
+[data-palette='sunflower-daylight'] .tasks-card { padding-bottom: 80px; }
+[data-palette='sunflower-daylight'] .habits-card { padding-bottom: 62px; }
+
+.sun-week { display: flex; gap: 10px; padding: 10px 12px 8px; border-radius: 14px; background: var(--sd-cream); }
+.sun-day { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; }
+.sun-plot { width: 100%; height: 92px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; }
+.sun-value { font-size: 12px; font-weight: 700; line-height: 1.2; color: var(--text-soft); font-variant-numeric: tabular-nums; }
+.sun-bar { width: 100%; max-width: 30px; border-radius: 7px 7px 3px 3px; background: linear-gradient(180deg, #C8D7B8, #A9BE91); transition: height 0.6s ease; }
+.sun-label { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.sun-day.today .sun-bar { background: linear-gradient(180deg, var(--sd-sunshine), var(--sd-sunflower)); }
+.sun-day.today :is(.sun-label, .sun-value) { color: var(--heading); font-weight: 800; }
+.sun-day.future .sun-bar { opacity: 0.4; }
+[data-palette='sunflower-daylight'] .week-card .card-title { padding-right: 14px; }
+[data-palette='sunflower-daylight'] .week-done .progress > span { background: linear-gradient(90deg, var(--sd-honey), var(--sd-sunshine)); }
+
+/* ---------- Other surfaces ---------- */
+[data-palette='sunflower-daylight'] .list-item { background: var(--surface-2); }
+[data-palette='sunflower-daylight'] .list-item:hover { border-color: var(--border-strong); background: var(--surface-2); }
+[data-palette='sunflower-daylight'] :is(.cal-month, .cal-timegrid) { background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow); }
+[data-palette='sunflower-daylight'] .cal-month-head { background: var(--c-mint-soft); color: var(--c-mint-ink); }
+[data-palette='sunflower-daylight'] .cal-cell.today .cal-daynum { background: var(--sd-sunflower); color: var(--sd-on-sunflower); }
+[data-palette='sunflower-daylight'] .cal-tg-day.today strong { color: var(--primary-ink); }
+[data-palette='sunflower-daylight'] .banner:not(.danger) { background: var(--c-mint-soft); }
+[data-palette='sunflower-daylight'] :is(.modal-backdrop, .sheet-backdrop) { background: rgba(78, 62, 46, 0.34); }
+[data-palette='sunflower-daylight'] .empty .illustration { width: 150px; height: auto; }
+[data-palette='sunflower-daylight'] .empty { padding: 16px 14px; gap: 8px; }
+[data-palette='sunflower-daylight'] .empty.compact { padding: 4px 10px; }
+[data-palette='sunflower-daylight'] .empty.compact .illustration { width: 92px; }
+[data-palette='sunflower-daylight'] .recharts-text, [data-palette='sunflower-daylight'] .recharts-text tspan { fill: var(--muted); }
+[data-palette='sunflower-daylight'] .recharts-legend-item-text { color: var(--text-soft) !important; }
+
+/* ---------- Buttons and controls ---------- */
+[data-palette='sunflower-daylight'] .btn-primary { background: linear-gradient(180deg, #F8D879, var(--sd-sunflower)); color: var(--sd-on-sunflower); text-shadow: none; box-shadow: 0 4px 12px rgba(214, 154, 45, 0.28); }
+[data-palette='sunflower-daylight'] .btn-primary:hover:not(:disabled) { box-shadow: 0 7px 18px rgba(214, 154, 45, 0.36); }
+[data-palette='sunflower-daylight'] .btn-outline { border-color: var(--border-strong); color: var(--heading); }
+[data-palette='sunflower-daylight'] .btn-outline:hover:not(:disabled) { border-color: var(--sd-honey); }
+[data-palette='sunflower-daylight'] .btn-danger:hover:not(:disabled) { background: #A9473F; color: #FFFFFF; }
+[data-palette='sunflower-daylight'] :is(.input, .select, .textarea):focus { border-color: var(--sd-honey); }
+[data-palette='sunflower-daylight'] .switch input:checked + .track { background: var(--sd-olive); }
+[data-palette='sunflower-daylight'] input[type='range'] { accent-color: var(--sd-olive); }
+[data-palette='sunflower-daylight'] .check { border-color: #9A8B6B; }
+[data-palette='sunflower-daylight'] .check:hover { border-color: var(--sd-olive); }
+/* One clear "done" colour everywhere, whatever colour the habit has. */
+[data-palette='sunflower-daylight'] .check.checked { background: #6C7C58 !important; border-color: transparent; }
+[data-palette='sunflower-daylight'] .emoji-picker button.active { box-shadow: inset 0 0 0 2px var(--sd-honey); }
+
+/* ---------- Progress ---------- */
+[data-palette='sunflower-daylight'] .progress { background: var(--surface-3); }
+[data-palette='sunflower-daylight'] .progress > span { background: var(--tint, var(--sd-sunflower)); }
+
+/* ---------- Floating widget ---------- */
+[data-palette='sunflower-daylight'] .widget-shell { background: linear-gradient(160deg, #FFF0C2, var(--bg) 42%, #EAF0E2); }
+[data-palette='sunflower-daylight'][data-theme='dark'] .widget-shell { background: linear-gradient(160deg, #38331F, var(--bg) 45%, #2C3425); }
+
+/* ---------- Theme Gallery thumbnail ---------- */
+.thumb-sunflower-daylight { background: linear-gradient(120deg, #FFFDF7, #FFF0C2); position: relative; }
+.thumb-sunflower-daylight .thumb-side { background: linear-gradient(180deg, #E8EFDF, #C8D7B8); }
+.thumb-sunflower-daylight .thumb-card { background: #FFFFFF; border-left: 4px solid #F2BF4B; margin-right: 34px; }
+.thumb-sunflower-daylight::after { content: ''; position: absolute; right: 7px; bottom: 6px; width: 34px; height: 42px; background: url('../assets/sunflower/flower-stem.webp') center / contain no-repeat; }
+
+/* ---------- Responsive ---------- */
+@media (max-height: 800px) {
+  .sun-logo { width: 92px; }
+  [data-palette='sunflower-daylight'] .sidebar-brand { padding-bottom: 6px; }
+  [data-palette='sunflower-daylight'] .sidebar .nav-item { padding-block: 3px; }
+}
+@media (max-width: 1100px) {
+  [data-palette='sunflower-daylight'] .hero h1 { font-size: 36px; }
+  [data-palette='sunflower-daylight'] .hero > div:first-child { max-width: 58%; }
+  .sun-banner { width: 50%; }
+  .sun-petal { display: none; }
+}
+@media (max-width: 759px) {
+  [data-palette='sunflower-daylight'] .page-header h1 { font-size: 26px; }
+  [data-palette='sunflower-daylight'] .page-home { padding-inline: 16px; }
+  /* Text first, garden below it in its own strip. */
+  [data-palette='sunflower-daylight'] .hero { border-radius: 22px; min-height: 0; padding-bottom: 128px; }
+  [data-palette='sunflower-daylight'] .hero > div:first-child { max-width: none; padding: 18px 18px 8px; }
+  [data-palette='sunflower-daylight'] .hero h1 { font-size: 30px; }
+  [data-palette='sunflower-daylight'] .hero .hero-date { font-size: 13.5px; }
+  [data-palette='sunflower-daylight'] .hero .quote { font-size: 16px; }
+  .sun-mark.hero-flower { width: 28px; }
+  .sun-banner { inset: auto 0 0 0; width: 100%; height: 136px; }
+  .sun-banner .sun-scene { -webkit-mask-image: linear-gradient(180deg, transparent, #000 26%); mask-image: linear-gradient(180deg, transparent, #000 26%); }
+  [data-palette='sunflower-daylight'] .stat-tile { padding: 12px; gap: 10px; min-height: 88px; }
+  [data-palette='sunflower-daylight'] .stat-icon { width: 42px; height: 42px; }
+  [data-palette='sunflower-daylight'] .stat-value { font-size: 23px; }
+  [data-palette='sunflower-daylight'] .stat-label { font-size: 13px; }
+  [data-palette='sunflower-daylight'] .stat-tile .sun-pic { display: none; }
+  [data-palette='sunflower-daylight'] .next-goal-card { padding: 18px 20px; }
+  [data-palette='sunflower-daylight'] .next-goal-card .card-title { margin-left: 0; }
+  .sun-edge-flower { display: none; }
+  [data-palette='sunflower-daylight'] .next-goal-card .countdown { gap: 8px; }
+  [data-palette='sunflower-daylight'] .next-goal-card .cd-unit { min-width: 58px; padding: 8px 6px; }
+  [data-palette='sunflower-daylight'] .next-goal-card .cd-num { font-size: 22px; }
+  [data-palette='sunflower-daylight'] .bottom-nav { background: var(--surface); border-top-color: var(--border); }
+  [data-palette='sunflower-daylight'] .bn-item.active { background: var(--primary-soft); color: var(--primary-ink); }
+}

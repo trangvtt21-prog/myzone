@@ -1,0 +1,402 @@
+/* =====================================================================
+   Carnation Garden: Bright Soft Vintage Botanical
+   The current look of the original theme (saved id is still "classic").
+
+   Applied with <html data-palette="classic">; light/dark mode still comes from
+   data-theme. Everything is scoped to the palette, so the other themes are
+   unchanged. global.css keeps the neutral base values every theme builds on.
+   Change a colour here in the tokens, not in the rules.
+   Balance: about 65% warm white, 20% blush, 10% sage, 5% deeper accents.
+   ===================================================================== */
+@import '@fontsource/lora/600.css';
+@import '@fontsource/lora/700.css';
+@import '@fontsource/lora/600-italic.css';
+
+/* ---------- Design tokens ---------- */
+:root[data-palette='classic'] {
+  /* backgrounds */
+  --cg-bg: #FEFAF4;
+  --cg-bg-2: #FEF4EB;
+  --cg-ivory: #FFFDF9;
+  --cg-cream: #FDF1E7;
+  --cg-beige: #F8EBDF;
+  /* carnation pink */
+  --cg-pink: #F6BDBA;
+  --cg-blush: #FCDFDA;
+  --cg-pale-pink: #FEEDE8;
+  --cg-carnation: #F2A3A5;
+  --cg-dusty-rose: #D98088;
+  --cg-rose: #C96E78;
+  /* botanical green */
+  --cg-pale-sage: #EAEEDC;
+  --cg-light-sage: #D8DFC3;
+  --cg-botanical: #B9C49F;
+  --cg-dusty-sage: #9CAB7F;
+  --cg-deep-botanical: #6F7F57;
+  /* text */
+  --cg-text: #5F4945;
+  --cg-text-2: #88736D;
+  --cg-text-muted: #AE9B94;
+  --cg-text-disabled: #C6B8B1;
+  /* borders and surfaces */
+  --cg-border: #F3E3D8;
+  --cg-border-soft: #F8ECE3;
+  --cg-card: #FFFDFA;
+  --cg-card-2: #FEF8F2;
+  --cg-input: #FFFDFA;
+  /* Deeper partners for small text: the palette's own tones stay below the
+     readable 4.5:1 contrast on white (WCAG AA), so words use these instead. */
+  --cg-text-2-aa: #7B6660;
+  --cg-rose-ink: #96484F;
+  --cg-sage-ink: #54663F;
+  --cg-on-pink: #4F3A37;
+
+  --sb-bg: #FDF2EA;
+  --sb-active: #FDDFDB;
+  --sb-active-text: #6E3F49;
+
+  --font-display: 'Lora', 'Georgia', serif;
+  --font-heading: 'Nunito', 'Quicksand', system-ui, sans-serif;
+  --heading: var(--cg-text);
+
+  /* app-wide tokens (consumed by global.css, growth.css and mobile.css) */
+  --bg: var(--cg-bg);
+  --bg-accent-1: var(--cg-pale-pink);
+  --bg-accent-2: var(--cg-bg-2);
+  --surface: var(--cg-card);
+  --surface-2: var(--cg-card-2);
+  --surface-3: #FBEFE6;
+  --text: var(--cg-text);
+  --text-soft: #6F5A55;
+  --muted: var(--cg-text-2-aa);
+  --border: var(--cg-border);
+  --border-strong: #EAD2C5;
+  --shadow-sm: 0 1px 2px rgba(214, 150, 130, 0.05), 0 2px 8px rgba(224, 164, 146, 0.07);
+  --shadow: 0 1px 2px rgba(214, 150, 130, 0.04), 0 6px 20px rgba(224, 164, 146, 0.08);
+  --shadow-lg: 0 14px 38px rgba(198, 138, 122, 0.16);
+  --focus: 0 0 0 3px rgba(205, 126, 140, 0.45);
+  --radius-sm: 10px;
+  --radius: 16px;
+  --radius-lg: 18px;
+
+  /* the six colours people can give to goals, habits and notes */
+  --c-pink: var(--cg-carnation);  --c-pink-soft: #FDEAE6;      --c-pink-ink: var(--cg-rose-ink);
+  --c-lavender: #D0B3C6;          --c-lavender-soft: #F8F0F5;  --c-lavender-ink: #7A5A73;
+  --c-blue: #AFC8D2;              --c-blue-soft: #EEF4F6;      --c-blue-ink: #4C6875;
+  --c-mint: #A8B98A;              --c-mint-soft: #EFF2E2;      --c-mint-ink: var(--cg-sage-ink);
+  --c-cream: #E9CDA8;             --c-cream-soft: #FCF3E8;     --c-cream-ink: #7B5F3B;
+  --c-peach: #F2BFA6;             --c-peach-soft: #FEF0E8;     --c-peach-ink: #935539;
+
+  --primary: var(--cg-carnation);
+  --primary-strong: var(--cg-rose);
+  --primary-soft: var(--sb-active);
+  --primary-ink: #8C444C;
+  --success: var(--cg-sage-ink);
+  --danger: #AB463F;
+  --danger-soft: #FDEBE7;
+
+  /* weekly statistics */
+  --chart-done: var(--cg-dusty-sage);
+  --chart-due: var(--cg-pink);
+  /* growth pages: goals, habits, tasks, planned, remaining, overdue */
+  --ch-goal: #EC969A;
+  --ch-habit: #CFD9B6;
+  --ch-task: #8A9A6D;
+  --ch-plan: var(--cg-text-2);
+  --ch-rest: #F6ECE5;
+  --ch-late: #C4635A;
+  --ch-edge: rgba(110, 70, 66, 0.26);
+}
+
+/* Garden at dusk */
+:root[data-palette='classic'][data-theme='dark'] {
+  --cg-bg: #292121;
+  --cg-bg-2: #2E2525;
+  --cg-ivory: #372C2C;
+  --cg-cream: #3A2F2D;
+  --cg-beige: #443737;
+  --cg-text: #F7EBE6;
+  --cg-text-2: #CDB9B2;
+  --cg-text-2-aa: #C9B5AE;
+  --cg-text-muted: #A8938C;
+  --cg-text-disabled: #7E6C67;
+  --cg-border: #4B3D3C;
+  --cg-border-soft: #413534;
+  --cg-card: #342A2A;
+  --cg-card-2: #3B3030;
+  --cg-input: #302727;
+  --cg-rose-ink: #F6C6CD;
+  --cg-sage-ink: #C9DCBE;
+  --sb-bg: #2F2626;
+  --sb-active: #503A3E;
+  --sb-active-text: #FBD9DE;
+  --surface-3: #453838;
+  --text-soft: #E2D2CB;
+  --border-strong: #655250;
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.16);
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+  --shadow-lg: 0 18px 44px rgba(0, 0, 0, 0.36);
+  --focus: 0 0 0 3px rgba(240, 175, 186, 0.45);
+  --c-pink: #DB97A3;      --c-pink-soft: rgba(242, 163, 165, 0.16);     --c-pink-ink: var(--cg-rose-ink);
+  --c-lavender: #BB9DB1;  --c-lavender-soft: rgba(208, 179, 198, 0.16); --c-lavender-ink: #E9D3E2;
+  --c-blue: #93AFBA;      --c-blue-soft: rgba(175, 200, 210, 0.15);     --c-blue-ink: #CADDE5;
+  --c-mint: #97B18B;      --c-mint-soft: rgba(185, 204, 175, 0.16);     --c-mint-ink: var(--cg-sage-ink);
+  --c-cream: #CFB28B;     --c-cream-soft: rgba(233, 205, 168, 0.15);    --c-cream-ink: #F0D9B8;
+  --c-peach: #D9A48B;     --c-peach-soft: rgba(242, 191, 166, 0.16);    --c-peach-ink: #F6CFBB;
+  --primary: #DB97A3;
+  --primary-strong: #F0B6C0;
+  --primary-ink: #F9CDD4;
+  --danger: #F2A297;
+  --danger-soft: rgba(242, 162, 151, 0.16);
+  --chart-due: #C98A95;
+  --ch-goal: #DF97A3;
+  --ch-habit: #8FA884;
+  --ch-task: #D3E3C9;
+  --ch-plan: #C9B5AE;
+  --ch-rest: #4C3F3E;
+  --ch-late: #F2A297;
+  --ch-edge: rgba(255, 255, 255, 0.2);
+}
+
+/* ---------- Pictures (decorative; never over text or controls) ---------- */
+.car-pic { display: block; pointer-events: none; user-select: none; -webkit-user-drag: none; }
+[data-theme='dark'] .car-pic { filter: brightness(0.9) saturate(0.92); }
+.car-mark { display: inline-block; height: 28px; width: auto; vertical-align: -5px; }
+.car-mark.title-mark { margin-left: 3px; }
+.car-deco { position: absolute; z-index: 0; height: auto; right: 0; bottom: 0; }
+.car-sprig { width: 26px; right: 14px; bottom: 8px; }
+.car-corner { width: 124px; border-bottom-right-radius: 17px; }
+
+/* ---------- Background and type ---------- */
+[data-palette='classic'] .app-shell {
+  background:
+    radial-gradient(900px 460px at 100% -10%, #FDEFE4, transparent 66%),
+    radial-gradient(700px 460px at 30% 114%, #FEF1EB, transparent 64%),
+    var(--bg);
+}
+[data-palette='classic'][data-theme='dark'] .app-shell { background: radial-gradient(820px 440px at 100% -12%, #392B2C, transparent 64%), var(--bg); }
+[data-palette='classic'] ::selection { background: var(--cg-pink); color: var(--cg-on-pink); }
+[data-palette='classic'] :is(h1, h2, h3) { color: var(--heading); }
+[data-palette='classic'] :is(.page-header h1, .page-header.sub h2, .hero h1, .card-title h2, .card > h2, .kb-list-head h2, .modal-header h2, .section-title, .focus-card h2, .empty h3) { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.005em; }
+[data-palette='classic'] .page-header h1 { font-size: 30px; }
+[data-palette='classic'] .page-header.sub h2 { font-size: 21px; }
+[data-palette='classic'] .card-title h2 { font-size: 18px; }
+
+/* ---------- Title bar ---------- */
+[data-palette='classic'] .titlebar .brand { color: var(--heading); }
+[data-palette='classic'] .titlebar .brand img { width: 24px; height: 24px; border-radius: 0; }
+[data-palette='classic'] .win-btn.close:hover { background: var(--cg-rose); }
+
+/* ---------- Sidebar ---------- */
+[data-palette='classic'] .sidebar {
+  width: 232px; margin: 0 0 12px 12px; padding: 12px 12px 0; position: relative; overflow-x: hidden; overflow-y: auto;
+  background: var(--sb-bg); border: 1px solid var(--cg-border-soft); border-radius: 20px; box-shadow: var(--shadow-sm);
+}
+[data-palette='classic']:not([data-theme='dark']) .sidebar { background: linear-gradient(180deg, #FEF5EE, #FDF0E8 60%, #FDECE4); }
+[data-palette='classic'] .sidebar.collapsed { width: 74px; }
+[data-palette='classic'] .sidebar::-webkit-scrollbar { width: 6px; }
+[data-palette='classic'] .nav-item { color: var(--text); padding: 7px 12px; font-size: 15px; flex-shrink: 0; }
+[data-palette='classic'] .nav-item .nav-icon { color: var(--cg-deep-botanical); }
+[data-palette='classic'][data-theme='dark'] .nav-item .nav-icon { color: var(--cg-botanical); }
+[data-palette='classic'] .nav-item:hover { background: var(--cg-pale-pink); color: var(--text); }
+[data-palette='classic'][data-theme='dark'] .nav-item:hover { background: var(--surface-3); }
+[data-palette='classic'] .nav-item.active { background: var(--sb-active); color: var(--sb-active-text); box-shadow: none; }
+[data-palette='classic'] .nav-item.active .nav-icon { background: transparent; color: var(--cg-rose); }
+[data-palette='classic'][data-theme='dark'] .nav-item.active .nav-icon { color: var(--cg-pink); }
+[data-palette='classic'] .sidebar .sidebar-footer { padding-top: 6px; }
+/* The flowers have their own space under the last control and leave on short windows. */
+.car-garden { position: relative; flex: 0 1 178px; min-height: 0; margin: 0 -12px; overflow: hidden; container-type: size; }
+.car-garden .car-pic { position: absolute; left: 0; bottom: 0; width: 100%; height: auto; }
+@container (max-height: 128px) { .car-garden .car-pic { visibility: hidden; } }
+.sidebar.collapsed .car-garden { display: none; }
+
+/* ---------- Cards ---------- */
+[data-palette='classic'] .card { border: 1px solid var(--border); }
+[data-palette='classic'] .card.hoverable:hover { transform: translateY(-1px); box-shadow: 0 2px 4px rgba(214, 150, 130, 0.05), 0 10px 26px rgba(224, 164, 146, 0.13); }
+[data-palette='classic'] .stat-tile { overflow: hidden; }
+[data-palette='classic'] .stat-tile > :not(.car-pic) { position: relative; z-index: 1; }
+[data-palette='classic'] .stat-icon { border-radius: 50%; }
+[data-palette='classic'] .stat-value { color: var(--heading); font-weight: 800; }
+[data-palette='classic'] .ring .ring-label { color: var(--heading); font-weight: 800; }
+[data-palette='classic'] .stat-tile.tint-lavender { --c-lavender: var(--cg-carnation); }
+[data-palette='classic'] .page-home .stat-tile.tint-blue { --tint-soft: var(--c-mint-soft); --tint-ink: var(--c-mint-ink); }
+/* Heading icons keep to the garden's own colours: blush and sage. */
+[data-palette='classic'] .ico-lavender { background: var(--c-pink-soft); color: var(--c-pink-ink); }
+[data-palette='classic'] .ico-blue { background: var(--c-mint-soft); color: var(--c-mint-ink); }
+[data-palette='classic'] .stat-icon .ico-chip { background: transparent; color: inherit; }
+[data-palette='classic'] .card-title .btn-ghost { color: var(--primary-ink); }
+
+/* ---------- Welcome banner: morning light ---------- */
+[data-palette='classic'] .hero {
+  display: block; min-height: 214px; padding: 0; border-radius: 20px; border-color: #F6DDD0; box-shadow: var(--shadow);
+  background:
+    radial-gradient(300px 110px at 44% 6%, rgba(255, 253, 249, 0.9), transparent 76%),
+    radial-gradient(420px 170px at 78% 96%, #FBE4D6, transparent 74%),
+    radial-gradient(240px 130px at 90% 12%, #FCE6DA, transparent 76%),
+    radial-gradient(360px 220px at 10% 90%, #FCE3D7, transparent 76%),
+    linear-gradient(100deg, #FDEEE3 0%, #FEF5EC 42%, #FDEFE4 100%);
+}
+[data-palette='classic'][data-theme='dark'] .hero { background: linear-gradient(100deg, #43333A 0%, #372C2C 45%, #403134 100%); border-color: var(--border); }
+[data-palette='classic'] .hero > div:first-child { position: relative; z-index: 1; max-width: none; padding: 26px 180px 26px 350px; }
+[data-palette='classic'] .hero .hero-date { color: var(--text-soft); font-size: 14.5px; }
+[data-palette='classic'] .hero h1 { font-size: 38px; line-height: 1.25; margin-top: 2px; }
+[data-palette='classic'] .hero .car-mark { height: 42px; vertical-align: -10px; }
+[data-palette='classic'] .hero .quote { font-family: var(--font-display); font-weight: 600; font-size: 17px; color: var(--text-soft); margin-top: 4px; }
+[data-palette='classic'] .hero .chip { padding: 6px 13px; font-size: 13px; }
+[data-palette='classic'] .hero .chip.tint-lavender { background: var(--c-cream-soft); color: var(--c-cream-ink); }
+[data-palette='classic'] .hero .chip .ico-chip { background: none; color: inherit; }
+.car-banner { position: absolute; inset: 0; }
+.car-banner .car-pic { position: absolute; bottom: 0; height: 100%; max-height: 236px; width: auto; }
+.car-banner .left { left: 0; }
+.car-banner .right { right: 0; }
+
+/* ---------- Home sections ---------- */
+/* Countdown: a soft blush card; the flowers keep to a strip of their own under the ring. */
+[data-palette='classic'] .next-goal-card { background: linear-gradient(120deg, var(--surface) 0%, #FEF1ED 45%, #FDE4DF 100%); overflow: hidden; padding-bottom: 34px; }
+[data-palette='classic'][data-theme='dark'] .next-goal-card { background: linear-gradient(120deg, var(--surface) 0%, #3B2E30 50%, #46343A 100%); }
+[data-palette='classic'] .next-goal-card > :not(.car-pic) { position: relative; z-index: 1; }
+[data-palette='classic'] :is(.next-goal-card, .goal-hero, .focus-card) .cd-unit { background: var(--surface); border: 1px solid var(--cg-blush); }
+[data-palette='classic'][data-theme='dark'] :is(.next-goal-card, .goal-hero, .focus-card) .cd-unit { background: var(--surface-2); border-color: var(--border-strong); }
+[data-palette='classic'] .next-goal-card .cd-unit { min-width: 74px; padding: 10px 12px; }
+[data-palette='classic'] .next-goal-card .cd-num { font-size: 28px; }
+[data-palette='classic'] .cd-num { color: var(--primary-ink); font-weight: 800; }
+[data-palette='classic'] .cd-label { color: var(--muted); }
+[data-palette='classic'] .next-goal-card .ring circle:first-child { stroke: var(--cg-blush); }
+[data-palette='classic'][data-theme='dark'] .next-goal-card .ring circle:first-child { stroke: var(--surface-3); }
+[data-palette='classic'] .next-goal-card .ring circle:last-child { stroke: var(--cg-carnation); }
+[data-palette='classic'] .next-goal-card .progress { background: var(--cg-blush); }
+[data-palette='classic'][data-theme='dark'] .next-goal-card .progress { background: var(--surface-3); }
+[data-palette='classic'] .next-goal-card .progress > span { background: linear-gradient(90deg, var(--cg-pink), var(--cg-carnation)); }
+[data-palette='classic'] .next-goal-card > .row-between { margin-block: auto; }
+[data-palette='classic'] .deadline-item { border-bottom-style: solid; border-bottom-color: var(--cg-border-soft); }
+[data-palette='classic'] .home-list { gap: 0; }
+[data-palette='classic'] .home-list .list-item { background: transparent; border: 0; border-bottom: 1px solid var(--cg-border-soft); border-radius: 0; padding: 9px 2px !important; }
+[data-palette='classic'] .home-list .list-item:last-child { border-bottom: 0; }
+[data-palette='classic'] .home-list .list-item:hover { background: var(--surface-2); }
+
+/* Large countdowns: white to blush, with the goal's own colour as a hint. */
+[data-palette='classic'] .card.focus-card { background: linear-gradient(120deg, var(--cg-pale-pink), var(--surface) 48%, var(--cg-pale-pink)); border-color: var(--cg-blush); overflow: hidden; }
+[data-palette='classic'][data-theme='dark'] .card.focus-card { background: linear-gradient(120deg, #43333A, var(--surface) 48%, #43333A); border-color: var(--border); }
+[data-palette='classic'] .focus-card > :not(.car-pic) { position: relative; z-index: 1; }
+[data-palette='classic'] .goal-hero.tinted { background: linear-gradient(110deg, var(--surface) 20%, var(--tint-soft)); border-color: var(--border); }
+[data-palette='classic'] .goal-hero .goal-emoji { background: var(--tint-soft); }
+
+/* ---------- Lists, notes, chips and status ---------- */
+[data-palette='classic'] .list-item { background: var(--surface-2); }
+[data-palette='classic'] .list-item:hover { background: var(--surface); }
+[data-palette='classic'] .note-card { border-color: var(--border); border-radius: 18px; }
+[data-palette='classic'] .note-card:hover { transform: translateY(-2px); }
+[data-palette='classic'] .priority.high { color: var(--cg-rose-ink); }
+[data-palette='classic'] .priority.high::before { background: var(--cg-rose); }
+[data-palette='classic'] .priority.medium { color: var(--c-peach-ink); }
+[data-palette='classic'] .priority.medium::before { background: var(--c-peach); }
+[data-palette='classic'] .priority.low::before { background: var(--cg-dusty-sage); }
+/* completed: sage, in progress: pink, upcoming: beige, overdue: coral */
+[data-palette='classic'] :is(.status-completed, .gs-completed) { background: var(--cg-light-sage); color: #45593F; }
+[data-palette='classic'] :is(.status-active, .gs-on-track) { background: var(--c-pink-soft); color: var(--c-pink-ink); }
+[data-palette='classic'] .status-upcoming { background: var(--cg-beige); color: var(--text-soft); }
+[data-palette='classic'] .tag { background: var(--c-mint-soft); color: var(--c-mint-ink); }
+[data-palette='classic'] .banner:not(.danger) { background: var(--c-mint-soft); }
+[data-palette='classic'] .streak { color: var(--c-pink-ink); }
+
+/* ---------- Buttons ---------- */
+[data-palette='classic'] .btn-primary { background: var(--cg-carnation); color: var(--cg-on-pink); text-shadow: none; box-shadow: 0 3px 10px rgba(242, 163, 165, 0.3); }
+[data-palette='classic'] .btn-primary:hover:not(:disabled) { background: #F6B4B4; transform: none; box-shadow: 0 5px 14px rgba(242, 163, 165, 0.4); }
+[data-palette='classic'][data-theme='dark'] .btn-primary { box-shadow: none; }
+[data-palette='classic'] .btn-soft { background: var(--cg-pale-sage); color: var(--cg-sage-ink); }
+[data-palette='classic'][data-theme='dark'] .btn-soft { background: var(--c-mint-soft); }
+[data-palette='classic'] .btn-soft:hover:not(:disabled) { filter: none; background: var(--cg-light-sage); color: #45593F; }
+[data-palette='classic'] .btn-ghost:hover:not(:disabled), [data-palette='classic'] .icon-btn:hover:not(.danger) { background: var(--primary-soft); }
+[data-palette='classic'] .btn-outline { border-color: var(--border-strong); color: var(--text); }
+[data-palette='classic'] .btn-outline:hover:not(:disabled) { border-color: var(--cg-carnation); background: var(--surface-2); }
+[data-palette='classic'] .btn-danger:hover:not(:disabled) { background: #AB463F; color: #FFFFFF; }
+
+/* ---------- Forms ---------- */
+[data-palette='classic'] :is(.input, .select, .textarea, .tag-input, .rte) { background-color: var(--cg-input); border-color: var(--border-strong); }
+[data-palette='classic'] :is(.input, .select, .textarea):focus, [data-palette='classic'] :is(.tag-input, .rte):focus-within { border-color: var(--cg-dusty-rose); background-color: var(--surface); box-shadow: 0 0 0 3px rgba(242, 163, 165, 0.32); }
+[data-palette='classic'] :is(.input, .textarea, .tag-entry)::placeholder { color: var(--cg-text-2); opacity: 1; }
+[data-palette='classic'] :is(input[type='range'], input[type='checkbox'], input[type='radio']) { accent-color: var(--cg-deep-botanical); }
+[data-palette='classic'] .switch .track { background: var(--cg-beige); border-color: var(--border-strong); }
+[data-palette='classic'] .switch input:checked + .track { background: var(--cg-deep-botanical); }
+[data-palette='classic'] .segmented { background: var(--surface-3); }
+[data-palette='classic'] .emoji-picker button.active { box-shadow: inset 0 0 0 2px var(--cg-carnation); }
+[data-palette='classic'] .cat-tab:not([class*='tint-']) { --tint: var(--cg-carnation); --tint-soft: var(--c-pink-soft); }
+[data-palette='classic'] .day-toggle.active { background: var(--c-mint-soft); border-color: var(--c-mint); color: var(--c-mint-ink); }
+[data-palette='classic'] .check { border-color: #B0A08F; }
+[data-palette='classic'] .check:hover { border-color: var(--cg-deep-botanical); }
+/* One clear "done" colour everywhere, whatever colour the habit has. */
+[data-palette='classic'] .check.checked { background: var(--cg-deep-botanical) !important; border-color: transparent; }
+[data-palette='classic'] .week-dot button.done { color: var(--cg-on-pink); }
+
+/* ---------- Progress and charts ---------- */
+[data-palette='classic'] .progress > span { background: var(--tint, var(--cg-carnation)); }
+[data-palette='classic'] :is(.recharts-text, .recharts-text tspan) { fill: var(--muted); }
+[data-palette='classic'] .recharts-legend-item-text { color: var(--text-soft) !important; }
+[data-palette='classic'] .chart-tooltip { box-shadow: var(--shadow-lg); }
+[data-palette='classic'] .chart-tooltip div { color: var(--text) !important; }
+
+[data-palette='classic'][data-theme='dark'] :is(.mh.l3, .mh.l4) { color: #241C1C; }
+
+/* ---------- Calendar ---------- */
+[data-palette='classic'] :is(.cal-month, .cal-timegrid) { border: 1px solid var(--border); box-shadow: var(--shadow); }
+[data-palette='classic'] .cal-month-head { background: var(--surface-2); }
+[data-palette='classic'] .cal-cell.today { background: var(--cg-pale-pink); }
+[data-palette='classic'][data-theme='dark'] .cal-cell.today { background: var(--c-pink-soft); }
+[data-palette='classic'] .cal-cell.today .cal-daynum { background: var(--cg-carnation); color: var(--cg-on-pink); }
+[data-palette='classic'] .st-done { --tint: var(--cg-dusty-sage); --tint-soft: var(--c-mint-soft); }
+[data-palette='classic'] :is(.cal-cell, .cal-allday-cell, .cal-tg-col).drop-over { background: var(--c-pink-soft); outline-color: var(--cg-carnation); }
+
+/* ---------- Notes and library ---------- */
+[data-palette='classic'] .kb-item.active { border-color: var(--tint, var(--cg-carnation)); }
+[data-palette='classic'] .rte-content blockquote { border-left-color: var(--cg-pink); background: var(--c-pink-soft); border-radius: 0 10px 10px 0; padding: 8px 14px; font-family: var(--font-display); }
+[data-palette='classic'] .rte-content th { background: var(--c-mint-soft); }
+[data-palette='classic'] .lib-list.drag-over { outline-color: var(--cg-carnation); }
+
+/* ---------- Dialogs, widget, toasts ---------- */
+[data-palette='classic'] :is(.modal-backdrop, .sheet-backdrop) { background: rgba(95, 73, 69, 0.26); }
+[data-palette='classic'][data-theme='dark'] :is(.modal-backdrop, .sheet-backdrop) { background: rgba(20, 14, 14, 0.55); }
+[data-palette='classic'] .widget-shell { background: linear-gradient(165deg, var(--cg-pale-pink), var(--bg) 38%, #FDEFE4); }
+[data-palette='classic'][data-theme='dark'] .widget-shell { background: linear-gradient(165deg, #3C2E31, var(--bg) 45%, #2C2B25); }
+[data-palette='classic'] .sheet-item .sheet-icon { background: var(--c-mint-soft); color: var(--c-mint-ink); }
+
+/* ---------- Empty states and growth pages ---------- */
+[data-palette='classic'] .empty .illustration { width: 168px; height: auto; }
+[data-palette='classic'] .empty.compact .illustration { width: 104px; }
+[data-palette='classic'] .review-cover { background: linear-gradient(110deg, var(--cg-pale-pink), var(--surface) 62%, #F7FAF4); }
+[data-palette='classic'][data-theme='dark'] .review-cover { background: linear-gradient(110deg, #46343A, var(--surface) 70%); }
+.review-cover > .car-wreath { width: 148px; margin: -8px 0; }
+[data-palette='classic'] .journal-q > span { font-weight: 600; }
+.car-reflection { width: 176px; height: auto; margin: 0 auto -4px; }
+
+/* ---------- Theme Gallery thumbnail ---------- */
+.thumb-classic { background: linear-gradient(120deg, #FEFAF4, #FDEBE4); position: relative; }
+.thumb-classic .thumb-side { background: linear-gradient(180deg, #FDF2EA, #FBE3DB); }
+.thumb-classic .thumb-card { background: #FFFFFF; border-left: 4px solid #F2A3A5; margin-right: 44px; }
+.thumb-classic::after { content: ''; position: absolute; right: 6px; bottom: 0; width: 56px; height: 47px; background: url('../assets/carnation/corner.webp') right bottom / contain no-repeat; }
+
+/* ---------- Responsive ---------- */
+@media (max-height: 760px) { [data-palette='classic'] .sidebar .nav-item { padding-block: 4px; } }
+@media (max-width: 1180px) {
+  [data-palette='classic'] .next-goal-card .car-pic { display: none; }
+  [data-palette='classic'] .hero > div:first-child { padding: 24px 150px 24px 268px; }
+  [data-palette='classic'] .hero h1 { font-size: 32px; }
+  .car-banner .left { height: auto; width: 262px; }
+  .car-banner .right { height: auto; width: 140px; }
+}
+@media (max-width: 759px) {
+  [data-palette='classic'] .page-header h1 { font-size: 26px; }
+  /* Text first, flowers below it in their own strip. */
+  [data-palette='classic'] .hero { min-height: 0; padding-bottom: 122px; }
+  [data-palette='classic'] .hero > div:first-child { padding: 18px 18px 8px; }
+  [data-palette='classic'] .hero h1 { font-size: 28px; }
+  [data-palette='classic'] .hero .car-mark { height: 34px; }
+  [data-palette='classic'] .hero .quote { font-size: 16px; }
+  .car-banner .right { height: 128px; width: auto; }
+  .car-banner .left { height: 134px; width: auto; }
+  [data-palette='classic'] :is(.stat-tile, .focus-card) .car-pic { display: none; }
+  [data-palette='classic'] .next-goal-card .cd-unit { min-width: 58px; padding: 8px 6px; }
+  [data-palette='classic'] .next-goal-card .cd-num { font-size: 22px; }
+  [data-palette='classic'] .bottom-nav { background: var(--sb-bg); box-shadow: 0 -4px 16px rgba(224, 164, 146, 0.1); }
+  [data-palette='classic'] .bn-item.active { background: var(--sb-active); color: var(--sb-active-text); }
+  .review-cover > .car-wreath { width: 104px; }
+}
