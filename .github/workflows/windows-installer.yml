@@ -1,0 +1,51 @@
+# Builds the Windows installer on a real Windows machine, installs it, starts it
+# once, and keeps the installer as a download on the run's page.
+# Started by hand, or when this file changes.
+name: Windows installer
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/windows-installer.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run pack:win
+      - name: Get NSIS
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) { choco install nsis -y --no-progress }
+          "${env:ProgramFiles(x86)}\NSIS" | Out-File $env:GITHUB_PATH -Append
+      - run: npm run installer
+      - name: Install it and start it once
+        shell: pwsh
+        run: |
+          $setup = (Get-ChildItem release\Myzone-Setup-*.exe).FullName
+          $p = Start-Process $setup -ArgumentList '/S' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Installer ended with $($p.ExitCode)" }
+          $exe = "$env:LOCALAPPDATA\Programs\Myzone\Myzone.exe"
+          if (-not (Test-Path $exe)) { throw 'Myzone.exe was not installed' }
+          Start-Process $exe
+          Start-Sleep 20
+          if (-not (Get-Process Myzone -ErrorAction SilentlyContinue)) { throw 'Myzone did not stay open' }
+          Get-ChildItem "$env:APPDATA\Myzone" | Select-Object Name, Length
+          if (-not (Get-ChildItem "$env:APPDATA\Myzone" -Filter *.db)) { throw 'No database was created' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Myzone-Setup
+          path: release/Myzone-Setup-*.exe
+          compression-level: 0
+          retention-days: 30
