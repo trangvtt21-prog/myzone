@@ -9,6 +9,8 @@ import path from 'node:path';
 // phone-sized Chrome) on the same private account, through a local Supabase.
 // Changes on Windows must appear on the phone and the other way round,
 // including a library file the user chose to sync.
+import { readySettings } from '../e2e/ready';
+
 const root = path.resolve(__dirname, '../..');
 const shots = path.join(root, 'test-results', 'pwa-screens');
 fs.mkdirSync(shots, { recursive: true });
@@ -46,6 +48,8 @@ async function connect(page: Page, email: string, password: string, create: bool
   return card;
 }
 
+const mainNav = (p: Page) => p.getByRole('navigation', { name: 'Main' });
+
 test.skip(!sb, 'local Supabase is not running');
 
 test('Windows and phone stay in step through the private cloud', async ({ page }, info) => {
@@ -54,17 +58,19 @@ test('Windows and phone stay in step through the private cloud', async ({ page }
   const email = `myzone-pwa-${randomUUID().slice(0, 8)}@example.test`;
   const password = `Pwa-Pass-${randomUUID().slice(0, 6)}A1`;
   const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'myzone-pwa-win-'));
+  readySettings(userData);
   const app = await electron.launch({ args: [root, '--no-sandbox'], env: { ...process.env, MYZONE_USER_DATA: userData, MYZONE_LIBRARY_DIR: path.join(userData, 'library'), NODE_ENV: 'production' } });
   try {
     // ---- Windows: a task, then sync on ----
     const win = await dashboard(app);
-    await win.getByRole('link', { name: 'To-do', exact: true }).click();
+    await mainNav(win).getByRole('link', { name: 'To-do', exact: true }).click();
     await win.getByLabel('New task', { exact: true }).fill('From Windows 🪟');
     await win.getByLabel('New task', { exact: true }).press('Enter');
-    await win.getByRole('link', { name: 'Settings', exact: true }).click();
+    await mainNav(win).getByRole('link', { name: 'Settings', exact: true }).click();
     const winCard = await connect(win, email, password, true);
 
     // ---- Phone: sign in to the same account ----
+    await page.addInitScript(() => localStorage.setItem('myzone:settings', localStorage.getItem('myzone:settings') ?? JSON.stringify({ onboarded: true })));
     await page.goto('./#/settings');
     await expect(page.locator('main#main')).toBeVisible({ timeout: 20_000 });
     const phoneCard = await connect(page, email, password, false);
@@ -86,11 +92,11 @@ test('Windows and phone stay in step through the private cloud', async ({ page }
     await expect(page.getByTestId('sync-chip')).toContainText(/Synced/, { timeout: 30_000 });
     await expect(details.locator('.sync-badge.s-SYNCED')).toBeVisible({ timeout: 30_000 });
 
-    await win.getByRole('link', { name: 'Settings', exact: true }).click();
+    await mainNav(win).getByRole('link', { name: 'Settings', exact: true }).click();
     await winCard.getByRole('button', { name: 'Sync now' }).click();
-    await win.getByRole('link', { name: 'To-do', exact: true }).click();
+    await mainNav(win).getByRole('link', { name: 'To-do', exact: true }).click();
     await expect(win.getByText('From the phone 📱')).toBeVisible({ timeout: 20_000 });
-    await win.getByRole('link', { name: 'Library', exact: true }).click();
+    await mainNav(win).getByRole('link', { name: 'Library', exact: true }).click();
     await win.getByText('phone-note.txt').first().click();
     const winDetails = win.getByRole('region', { name: 'File details' });
     await winDetails.getByRole('button', { name: 'Download from cloud' }).click();
@@ -100,10 +106,10 @@ test('Windows and phone stay in step through the private cloud', async ({ page }
     expect(fs.readFileSync(path.join(userData, 'library', onDisk!), 'utf8')).toBe('written on the phone 🌸');
 
     // ---- Windows -> phone: edit and complete ----
-    await win.getByRole('link', { name: 'To-do', exact: true }).click();
+    await mainNav(win).getByRole('link', { name: 'To-do', exact: true }).click();
     await win.getByLabel('New task', { exact: true }).fill('Second from Windows ✨');
     await win.getByLabel('New task', { exact: true }).press('Enter');
-    await win.getByRole('link', { name: 'Settings', exact: true }).click();
+    await mainNav(win).getByRole('link', { name: 'Settings', exact: true }).click();
     await winCard.getByRole('button', { name: 'Sync now' }).click();
     await expect(winCard.getByText(/Last synced/)).toBeVisible();
 
@@ -122,7 +128,7 @@ test('Windows and phone stay in step through the private cloud', async ({ page }
     await page.context().setOffline(false);
     await expect(page.getByTestId('sync-chip')).toContainText(/Synced/, { timeout: 30_000 });
     await winCard.getByRole('button', { name: 'Sync now' }).click();
-    await win.getByRole('link', { name: 'To-do', exact: true }).click();
+    await mainNav(win).getByRole('link', { name: 'To-do', exact: true }).click();
     await expect(win.getByText('Written offline 🌙')).toBeVisible({ timeout: 20_000 });
 
     // No tokens in places scripts or logs commonly read.
