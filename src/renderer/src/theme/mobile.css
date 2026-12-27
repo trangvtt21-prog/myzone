@@ -206,3 +206,9 @@
 
 @keyframes sheet-in { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
 
+@media (max-width: 759px) {
+  /* Two fields a row, so category, priority and date are never cut off. */
+  .task-quick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .task-quick > .quick-title, .task-quick > input[type='date'] { grid-column: 1 / -1; }
+  .task-quick > * { width: 100%; min-width: 0; max-width: none; }
+}
