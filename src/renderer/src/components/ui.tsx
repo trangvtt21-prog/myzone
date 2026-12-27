@@ -1,6 +1,6 @@
 import { Check, X } from 'lucide-react';
 import {
-  useEffect, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode,
+  useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
 import { PASTEL_COLORS } from '@shared/schema';
@@ -57,24 +57,29 @@ export function Switch({ checked, onChange, label }: { checked: boolean; onChang
 }
 
 // ---------- Progress ----------
-export function ProgressBar({ value, color, small }: { value: number; color?: PastelColor; small?: boolean }) {
+/** `star` ends the bar in a small glowing star; it follows the same value. */
+export function ProgressBar({ value, color, small, star }: { value: number; color?: PastelColor; small?: boolean; star?: boolean }) {
   const v = Math.max(0, Math.min(100, value));
   return (
-    <div className={cx('progress', small && 'sm', tint(color))} role="progressbar" aria-valuenow={Math.round(v)} aria-valuemin={0} aria-valuemax={100}>
+    <div className={cx('progress', small && 'sm', star && 'with-star', tint(color))} role="progressbar" aria-valuenow={Math.round(v)} aria-valuemin={0} aria-valuemax={100}>
       <span style={{ width: `${v}%` }} />
     </div>
   );
 }
 
-export function ProgressRing({ value, size = 64, stroke = 8, color = 'pink', children }: { value: number; size?: number; stroke?: number; color?: PastelColor; children?: ReactNode }) {
+/** `orbit` adds a faint dotted track inside the ring. */
+export function ProgressRing({ value, size = 64, stroke = 8, orbit, children }: { value: number; size?: number; stroke?: number; orbit?: boolean; children?: ReactNode }) {
+  const id = useId();
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const v = Math.max(0, Math.min(100, value));
   return (
     <div className="ring" style={{ width: size, height: size }} role="progressbar" aria-valuenow={Math.round(v)} aria-valuemin={0} aria-valuemax={100}>
       <svg width={size} height={size}>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--surface-3)" strokeWidth={stroke} />
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={`var(--c-${color})`} strokeWidth={stroke} strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c - (v / 100) * c} />
+        <defs><linearGradient id={id} x1="1" y1="0" x2="0" y2="1"><stop stopColor="var(--grad-b)" /><stop offset="0.45" stopColor="var(--grad-m)" /><stop offset="1" stopColor="var(--grad-a)" /></linearGradient></defs>
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--ring-track)" strokeWidth={stroke} />
+        {orbit && <circle className="ring-orbit" cx={size / 2} cy={size / 2} r={r - stroke / 2 - 5} />}
+        <circle className="ring-value" cx={size / 2} cy={size / 2} r={r} fill="none" stroke={v > 0 ? `url(#${id})` : 'none'} strokeWidth={stroke} strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c - (v / 100) * c} />
       </svg>
       <div className="ring-label" style={{ fontSize: size / 4.4 }}>{children ?? `${Math.round(v)}%`}</div>
     </div>

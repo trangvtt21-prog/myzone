@@ -4,7 +4,7 @@
 /* ============ Header ============ */
 .titlebar {
   -webkit-app-region: drag; display: flex; align-items: center; gap: 8px; padding: 0 10px 0 18px;
-  background: var(--bg-2); border-bottom: 1px solid var(--border); position: relative; z-index: 20;
+  background: var(--bg); border-bottom: 1px solid var(--side-border); position: relative; z-index: 20;
 }
 .titlebar > * { -webkit-app-region: no-drag; flex-shrink: 0; }
 .titlebar > .brand, .titlebar > .spacer { -webkit-app-region: drag; }
@@ -14,7 +14,7 @@
 .spacer { flex: 1 1 0; min-width: 0; align-self: stretch; }
 .search-trigger {
   display: flex; align-items: center; gap: 10px; width: min(380px, 32vw); height: 36px; padding: 0 8px 0 12px; border-radius: 10px;
-  border: 1px solid var(--border); background: var(--surface-2); color: var(--muted); cursor: pointer; font-size: 13.5px; transition: border-color 0.15s;
+  border: 1px solid var(--field-border); background: var(--field); color: var(--muted); cursor: pointer; font-size: 13.5px; transition: border-color 0.15s;
 }
 .titlebar > .search-trigger { flex-shrink: 1; }
 .search-trigger:hover { border-color: var(--border-strong); color: var(--text-soft); }
@@ -62,7 +62,7 @@ kbd { font: 500 11px var(--font-body); padding: 2px 6px; border-radius: 5px; bor
 /* ============ Sidebar ============ */
 .sidebar {
   position: relative; display: flex; flex-direction: column; width: 226px; min-height: 0; padding: 14px 12px 10px; overflow: hidden auto; scrollbar-width: none;
-  background: var(--bg-2) var(--side-art) center bottom / cover no-repeat; border-right: 1px solid var(--border); transition: width 0.22s ease;
+  background: radial-gradient(120% 46% at 30% 100%, var(--side-glow), transparent) var(--bg-2); border-right: 1px solid var(--side-border); isolation: isolate; transition: width 0.22s ease;
 }
 .sidebar::-webkit-scrollbar { display: none; }
 .sidebar.collapsed { width: 66px; }
@@ -73,7 +73,7 @@ kbd { font: 500 11px var(--font-body); padding: 2px 6px; border-radius: 5px; bor
 }
 .nav-item svg { flex-shrink: 0; }
 .nav-item:hover { background: var(--surface-3); color: var(--text); }
-.nav-item.active { background: var(--glass); border-color: var(--border-strong); color: var(--text); font-weight: 600; }
+.nav-item.active { background: var(--nav-on); border-color: var(--nav-on-border); box-shadow: var(--shadow-sm); color: var(--text); font-weight: 600; }
 .nav-item.active svg { color: var(--primary-ink); }
 .nav-item.active::after { content: ''; position: absolute; right: 12px; width: 6px; height: 6px; border-radius: 50%; background: var(--star); }
 .collapsed .nav-label { display: none; }
@@ -81,13 +81,8 @@ kbd { font: 500 11px var(--font-body); padding: 2px 6px; border-radius: 5px; bor
 .collapsed .nav-item.active::after { right: 4px; width: 5px; height: 5px; }
 .side-sky { position: relative; flex: 1 1 0; min-height: 0; overflow: hidden; pointer-events: none; }
 .side-sky > * { position: absolute; }
-.side-sky .constellation { width: 84px; right: 14px; bottom: 200px; }
-.side-sky .orbits { width: 204px; left: 0; bottom: 74px; }
-.side-sky .space-body { width: 78px; left: 62px; bottom: 92px; }
 .side-sky p { left: 12px; bottom: 12px; font-family: var(--font-display); font-size: 17px; line-height: 1.25; color: var(--text-soft); }
 .collapsed .side-sky > * { display: none; }
-@media (max-height: 860px) { .side-sky .constellation { display: none; } }
-@media (max-height: 790px) { .side-sky .orbits, .side-sky .space-body { display: none; } }
 @media (max-height: 690px) { .side-sky p { display: none; } }
 
 /* ============ Sky pieces ============ */
@@ -123,7 +118,7 @@ kbd { font: 500 11px var(--font-body); padding: 2px 6px; border-radius: 5px; bor
 /* ============ My Universe ============ */
 .hero {
   position: relative; display: flex; align-items: stretch; min-height: 206px; margin-bottom: 18px; overflow: hidden;
-  border: 1px solid var(--border); border-radius: 20px; background: var(--surface) var(--hero-art) center / cover no-repeat;
+  border: 1px solid var(--card-border); border-radius: 16px; box-shadow: var(--shadow); isolation: isolate; background: var(--surface) var(--hero-art) center / cover no-repeat;
 }
 .hero-text { position: relative; z-index: 1; padding: 24px 30px; max-width: min(600px, 62%); display: flex; flex-direction: column; justify-content: center; }
 .hero-date { color: var(--text-soft); font-weight: 500; font-size: 13.5px; }
@@ -132,16 +127,11 @@ kbd { font: 500 11px var(--font-body); padding: 2px 6px; border-radius: 5px; bor
 .hero-moon { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 12.5px; color: var(--text-soft); }
 .hero-sky { position: absolute; inset: 0; pointer-events: none; }
 .hero-sky > * { position: absolute; }
-.hero-sky .orbits { width: 400px; right: 22px; top: -8px; }
-.hero-sky .body-planet { width: 148px; right: 148px; top: 30px; }
-.hero-sky .body-moon { width: 34px; right: 72px; top: 32px; }
-.hero-sky .constellation { width: 150px; right: 420px; top: 26px; }
 .hero-edit {
-  position: absolute; z-index: 1; right: 14px; bottom: 12px; display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 9px;
-  border: 1px solid var(--border-strong); background: var(--glass); color: var(--text-soft); font-size: 12.5px; font-weight: 500; cursor: pointer;
+  position: absolute; z-index: 1; right: 22px; bottom: 20px; display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 9px;
+  border: 1px solid var(--gold); background: var(--surface); color: var(--text); font-size: 12.5px; font-weight: 500; cursor: pointer;
 }
-.hero-edit:hover { color: var(--text); }
-@media (max-width: 1180px) { .hero-sky .constellation { display: none; } .hero-sky .orbits { right: -60px; } .hero-sky .body-planet { right: 66px; } .hero-sky .body-moon { right: 14px; } }
+.hero-edit:hover { background: var(--surface-3); }
 
 .universe { display: flex; flex-wrap: wrap; gap: 18px; }
 .universe > * { flex: 1 1 calc(33.333% - 12px); min-width: 300px; }
@@ -162,7 +152,7 @@ kbd { font: 500 11px var(--font-body); padding: 2px 6px; border-radius: 5px; bor
 
 .quick-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
 .quick-stat { display: flex; align-items: center; gap: 13px; padding: 15px; color: inherit; text-decoration: none; min-width: 0; }
-.quick-stat:hover { border-color: var(--border-strong); }
+.quick-stat:hover { border-color: var(--gold); }
 .quick-stat > span:last-child { min-width: 0; }
 .quick-stat .stat-label { display: block; font-size: 12.5px; font-weight: 500; line-height: 1.3; }
 .quick-stat .stat-value { display: block; font-size: 22px; line-height: 1.25; font-variant-numeric: tabular-nums; }
@@ -172,10 +162,6 @@ kbd { font: 500 11px var(--font-body); padding: 2px 6px; border-radius: 5px; bor
 .quick-stat .ring-label svg { color: var(--tint-ink); }
 @media (max-width: 1240px) { .quick-stats { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); } }
 
-.next-sky { position: absolute; right: 0; bottom: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none; opacity: 0.55; }
-.next-sky > * { position: absolute; }
-.next-sky .orbits { width: 340px; right: -92px; bottom: -44px; }
-.next-sky .space-body { display: none; }
 .next-goal { position: relative; display: flex; align-items: center; gap: 24px; }
 .next-goal h3 { font-size: 19px; overflow-wrap: anywhere; }
 .next-goal .countdown { margin-top: 16px; }
@@ -222,10 +208,10 @@ kbd { font: 500 11px var(--font-body); padding: 2px 6px; border-radius: 5px; bor
 .week-bars li { display: flex; flex-direction: column; align-items: center; }
 .wb-num { height: 18px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .wb-plot { width: 100%; height: 72px; display: flex; align-items: flex-end; justify-content: center; border-bottom: 1px solid var(--border-strong); }
-.wb-plot i { width: 18px; border-radius: 4px 4px 0 0; background: var(--ch-task); }
+.wb-plot i { width: 18px; border-radius: 4px 4px 0 0; background: linear-gradient(var(--star), var(--grad-m) 26%, var(--bar-a) 62%); }
 .wb-day { display: block; margin-top: 5px; font-size: 11.5px; color: var(--muted); }
 .today > .wb-day { color: var(--text); font-weight: 600; }
-.hd { position: relative; display: grid; place-items: center; width: 36px; height: 36px; margin: 0 auto; border-radius: 50%; background: conic-gradient(var(--ch-habit) var(--v), var(--ch-rest) 0); }
+.hd { position: relative; display: grid; place-items: center; width: 36px; height: 36px; margin: 0 auto; border-radius: 50%; background: conic-gradient(transparent var(--v), var(--ring-track) 0), linear-gradient(45deg, var(--grad-a), var(--grad-m), var(--grad-b)); }
 .hd::before { content: ''; position: absolute; inset: 4px; border-radius: 50%; background: var(--surface); }
 .hd b { position: relative; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .hd.none { background: transparent; border: 1.5px dashed var(--border-strong); }
@@ -289,7 +275,7 @@ kbd { font: 500 11px var(--font-body); padding: 2px 6px; border-radius: 5px; bor
 .featured h2 { font-family: var(--font-display); font-size: 32px; line-height: 1.15; }
 .countdown-when { color: var(--text-soft); font-size: 13px; margin-bottom: 14px; }
 .countdown-body .countdown { margin-bottom: 16px; }
-.countdown-body .cd-unit { background: var(--glass); border: 1px solid var(--border); }
+.countdown-body .cd-unit { background: var(--glass); }
 .countdown-body .cd-num { color: var(--text); }
 .countdown-body .cd-label { color: var(--text-soft); }
 .countdown-progress { width: 100%; max-width: 420px; margin-top: auto; }

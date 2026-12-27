@@ -20,6 +20,8 @@ export function useApplyTheme() {
 
   useEffect(() => {
     const root = document.documentElement;
+    // Every colour changes in the same frame: transitions wait until the new theme is on screen.
+    root.dataset.switching = '';
     root.dataset.theme = mode;
     root.dataset.motion = calm ? 'reduced' : 'full';
     // From here on the stylesheet colours the page, not build/theme-boot.mjs.
@@ -27,6 +29,7 @@ export function useApplyTheme() {
     // Keep the mobile browser bar in step with the background.
     const bg = getComputedStyle(root).getPropertyValue('--bg').trim();
     if (bg) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg);
+    delete root.dataset.switching;
   }, [mode, calm]);
   useEffect(() => {
     try { localStorage.setItem('myzone:boot', JSON.stringify({ theme, motion })); } catch { /* private window: only the first paint is affected */ }

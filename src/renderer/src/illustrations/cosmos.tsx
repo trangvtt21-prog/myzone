@@ -1,8 +1,12 @@
 // Myzone's own space artwork. The pictures are made by scripts/art/make_art.py; the
 // orbits and constellations are drawn here in the theme's line colour. Decorative only.
 import type { CountdownArt } from '@shared/types';
+import crescentDay from '../assets/cosmos/crescent-day.webp';
+import crescentNight from '../assets/cosmos/crescent-night.webp';
 import galaxyDay from '../assets/cosmos/galaxy-day.webp';
 import galaxyNight from '../assets/cosmos/galaxy-night.webp';
+import jupiterDay from '../assets/cosmos/jupiter-day.webp';
+import jupiterNight from '../assets/cosmos/jupiter-night.webp';
 import logo from '../assets/cosmos/logo.webp';
 import moonDay from '../assets/cosmos/moon-day.webp';
 import moonNight from '../assets/cosmos/moon-night.webp';
@@ -11,6 +15,8 @@ import orbDay from '../assets/cosmos/orb-day.webp';
 import orbNight from '../assets/cosmos/orb-night.webp';
 import planetDay from '../assets/cosmos/planet-day.webp';
 import planetNight from '../assets/cosmos/planet-night.webp';
+import saturnDay from '../assets/cosmos/saturn-day.webp';
+import saturnNight from '../assets/cosmos/saturn-night.webp';
 import { cx } from '../components/ui';
 import { useMode } from '../hooks/useTheme';
 
@@ -20,6 +26,9 @@ const BODIES = {
   planet: { dark: planetNight, light: planetDay },
   moon: { dark: moonNight, light: moonDay },
   orb: { dark: orbNight, light: orbDay },
+  saturn: { dark: saturnNight, light: saturnDay },
+  jupiter: { dark: jupiterNight, light: jupiterDay },
+  crescent: { dark: crescentNight, light: crescentDay },
   galaxy: { dark: galaxyNight, light: galaxyDay },
 };
 export type Body = keyof typeof BODIES;
@@ -37,6 +46,10 @@ export function MoonPhase({ phase, size = 22 }: { phase: number; size?: number }
 export function Star({ size = 14, className }: { size?: number; className?: string }) {
   return <svg className={cx('star', className)} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0c.9 7.6 3.9 11 12 12-8.1 1-11.1 4.4-12 12-.9-7.6-3.9-11-12-12C8.1 11 11.1 7.6 12 0z" /></svg>;
 }
+
+/** One-colour line art from assets/sky, tinted by the theme. theme/observatory.css lists the pictures. */
+export type LineArt = 'chart' | 'compass' | 'armillary' | 'telescope' | 'saturn' | 'orbits' | 'phases' | 'figures' | 'hill';
+export const SkyLine = ({ art, className }: { art: LineArt; className?: string }) => <span className={cx('sky-line', `art-${art}`, className)} aria-hidden="true" />;
 
 type Dot = [x: number, y: number, r?: number];
 // Real figures, simplified: Cassiopeia, the Plough, Lyra, Cygnus, Orion.
@@ -72,7 +85,7 @@ export function Orbits({ className }: { className?: string }) {
 }
 
 /** Artwork of an empty state: a body on its orbit next to a constellation. */
-export function EmptyArt({ body, figure }: { body: Exclude<Body, 'galaxy'>; figure: Figure }) {
+export function EmptyArt({ body, figure }: { body: 'planet' | 'moon' | 'orb'; figure: Figure }) {
   return <div className="empty-art" aria-hidden="true"><Orbits /><Constellation figure={figure} /><SpaceBody body={body} /></div>;
 }
 export const GoalsArt = () => <EmptyArt body="planet" figure="cassiopeia" />;

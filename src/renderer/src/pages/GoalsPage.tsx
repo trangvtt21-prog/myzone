@@ -232,7 +232,7 @@ export function GoalCard({ goal, category, onEdit, onDelete, reorder }: {
 
       <div className="row-between">
         <Countdown goal={goal} />
-        <ProgressRing value={cd.progress} color={goal.color} size={62} />
+        <ProgressRing value={cd.progress} size={62} />
       </div>
 
       <div>

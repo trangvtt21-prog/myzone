@@ -40,11 +40,12 @@ npm run dev                          # app with hot reload
 npm run typecheck && npm test        # types and unit tests
 npm run build && npm run test:e2e    # drives the real desktop app
 npm run build:pwa                    # phone app, in dist-pwa/
+node scripts/art/make_lines.mjs      # redraw the line art (star charts, compass, card corners)
 npm run dist:win                     # Windows installer, in release/
 ```
 
 - `src/shared`: data types, the one reducer that changes data, migrations, sync engine
 - `src/main`, `src/preload`: Electron. Only the main process touches files and the database.
-- `src/renderer`: the React app. `src/renderer/src/theme/global.css` holds all colour tokens.
+- `src/renderer`: the React app. `src/renderer/src/theme/global.css` holds all colour tokens; `observatory.css` holds the card frames and star art.
 - `supabase`: database setup for sync, with owner-only access rules
 - `docs`: [cloud sync](docs/CLOUD_SETUP.md), [Google and Microsoft accounts](docs/ACCOUNTS_SETUP.md)

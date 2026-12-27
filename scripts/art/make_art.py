@@ -112,61 +112,64 @@ def nebula(h, w, rng, stops, base=2, contrast=(0.35, 0.8)):
 
 
 # ---------------------------------------------------------------- scenes
+def milky_way(h, w, rng, x0, x1):
+    """A diagonal band of dust and stars, rising to the right: glow, dark lanes, core."""
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    ax, ay, bx, by = x0 * w, h * 1.12, x1 * w, -h * 0.12
+    L = np.hypot(bx - ax, by - ay)
+    ux, uy = (bx - ax) / L, (by - ay) / L
+    t = ((x - ax) * ux + (y - ay) * uy) / L
+    d = (-(x - ax) * uy + (y - ay) * ux) / h
+    n, m = clouds(h, w, rng, 4, 7, 0.6), clouds(h, w, rng, 6, 7, 0.62)
+    d = d + (n - 0.5) * 0.24
+    ends = smooth(t, -0.1, 0.25) * (1 - smooth(t, 0.8, 1.1))
+    band = np.exp(-(d / 0.15) ** 2) * ends * (0.35 + 0.9 * n)
+    lane = np.exp(-((d + 0.02) / 0.055) ** 2) * smooth(m, 0.42, 0.7) * ends
+    core = np.exp(-(d / 0.07) ** 2 - ((t - 0.5) / 0.10) ** 2) + 0.45 * np.exp(-(d / 0.10) ** 2 - ((t - 0.5) / 0.24) ** 2)
+    wide = np.exp(-(d / 0.34) ** 2) * ends
+    return band, lane, core, wide
+
+
 def hero_night():
     rng = np.random.default_rng(21)
-    h, w = 560, 1800
+    h, w = 560, 2400
     x = np.linspace(0, 1, w, dtype=np.float32)[None, :].repeat(h, 0)
-    y = np.linspace(0, 1, h, dtype=np.float32)[:, None].repeat(w, 1)
-    img = mix(hx('#101a35')[None, None].repeat(h, 0).repeat(w, 1), hx('#1b2b56'), smooth(x, 0.1, 1))
+    img = mix(hx('#0e1529')[None, None].repeat(h, 0).repeat(w, 1), hx('#192342'), smooth(x, 0, 0.55))
+    img = mix(img, hx('#24294a'), smooth(x, 0.5, 1))
+    band, lane, core, wide = milky_way(h, w, rng, 0.48, 0.95)
     a, b = nebula(h, w, rng, None)
-    right = smooth(x, 0.28, 0.85)  # text sits on the calm left side
-    img = screen(img, hx('#4b5fa8'), a * right * 0.62)
-    img = screen(img, hx('#8c7cc7'), smooth(b, 0.45, 0.85) * a * right * 0.62)
-    img = screen(img, hx('#5b93b8'), smooth(1 - b, 0.5, 0.9) * a * right * 0.34)
-    arm, core, disc = galaxy(h, w, 1300, 250, 470, 0.40, -0.36, rng)
-    img = screen(img, hx('#8fa6e6'), np.clip(arm * 1.05, 0, 0.9))
-    img = screen(img, hx('#c5aee6'), np.clip(arm ** 1.6 * 0.9, 0, 0.8))
-    img = screen(img, hx('#ffe9c2'), np.clip(core * 0.95, 0, 1))
-    img = stars(img, rng, 5200, 0.85, region=0.05 + disc * 1.6, glow=0)
-    img = stars(img, rng, 1100, 0.85, region=0.25 + 0.75 * right, glow=12)
-    img *= (1 - 0.35 * smooth(y, 0.72, 1.15))[..., None]
-    save(img, 'hero-night.webp')
+    right = smooth(x, 0.34, 0.8)  # text sits on the calm left side
+    img = screen(img, hx('#46508f'), a * right * 0.34)
+    img = screen(img, hx('#5a4a94'), wide * 0.42)
+    img = screen(img, hx('#8b7cc4'), np.clip(band * 0.62, 0, 0.8))
+    img = screen(img, hx('#7fa6dc'), np.clip(band * smooth(b, 0.4, 0.8) * 0.6, 0, 0.7))
+    img = screen(img, hx('#ffdfb0'), np.clip(core * 0.85, 0, 1))
+    img = mix(img, hx('#131a38'), np.clip(lane * 0.62, 0, 0.7))
+    img = stars(img, rng, 16000, 1.0, region=0.03 + np.clip(band, 0, 1) * 1.2, glow=0)
+    img = stars(img, rng, 1300, 0.85, region=0.3 + 0.7 * right, glow=14)
+    save(img + rng.normal(0, 0.006, (h, w, 1)), 'hero-night.webp', 95)  # grain, so the dark gradient has no steps
 
 
 def hero_day():
     rng = np.random.default_rng(8)
-    h, w = 560, 1800
+    h, w = 560, 2400
     x = np.linspace(0, 1, w, dtype=np.float32)[None, :].repeat(h, 0)
     y = np.linspace(0, 1, h, dtype=np.float32)[:, None].repeat(w, 1)
-    img = mix(hx('#f1f2fc')[None, None].repeat(h, 0).repeat(w, 1), hx('#cfdaf1'), smooth(x, 0.15, 1.0) * (1 - 0.45 * y))
-    img = mix(img, hx('#dcd6f0'), smooth(x, 0.35, 0.95) * smooth(y, 0.25, 1.0) * 0.8)
+    img = mix(hx('#e5e9fa')[None, None].repeat(h, 0).repeat(w, 1), hx('#ece4f2'), smooth(x, 0.0, 0.5))
+    img = mix(img, hx('#dbe3f8'), np.exp(-((x - 0.6) / 0.16) ** 2) * (1 - y) * 0.8)
+    img = mix(img, hx('#f4ebd9'), smooth(x + 0.22 * y, 0.72, 1.12))
+    band, lane, core, wide = milky_way(h, w, rng, 0.48, 0.95)
     a, b = nebula(h, w, rng, None, 2, (0.38, 0.85))
-    right = smooth(x, 0.25, 0.8)
-    img = mix(img, hx('#fffdf8'), a * (0.35 + 0.55 * right))       # luminous cloud
-    img = mix(img, hx('#c3bbe2'), smooth(b, 0.55, 0.95) * right * 0.42)
-    img = mix(img, hx('#f6e8c8'), np.exp(-(((x - 0.70) / 0.17) ** 2 + ((y - 0.42) / 0.55) ** 2)) * 0.6)
-    img = stars(img, rng, 420, 0.95, region=0.15 + right, glow=14)
-    save(img, 'hero-day.webp')
-
-
-def sidebar(name, night):
-    rng = np.random.default_rng(5 if night else 14)
-    h, w = 1500, 520
-    y = np.linspace(0, 1, h, dtype=np.float32)[:, None].repeat(w, 1)
-    x = np.linspace(0, 1, w, dtype=np.float32)[None, :].repeat(h, 0)
-    a, b = nebula(h, w, rng, None, 2)
-    low = smooth(y, 0.62, 1.0)  # the picture lives below the navigation
-    if night:
-        img = mix(hx('#0d1530')[None, None].repeat(h, 0).repeat(w, 1), hx('#17264d'), smooth(y, 0.3, 1))
-        img = screen(img, hx('#4d62ab'), a * (0.10 + 0.62 * low))
-        img = screen(img, hx('#9a84d0'), smooth(b, 0.45, 0.85) * a * (0.05 + 0.62 * low))
-        img = stars(img, rng, 520, 0.8, region=0.18 + 0.8 * low, glow=7)
-    else:
-        img = mix(hx('#f2f3fc')[None, None].repeat(h, 0).repeat(w, 1), hx('#dbe3f5'), smooth(y, 0.3, 1))
-        img = mix(img, hx('#cfc8ea'), low * smooth(b, 0.35, 0.9) * 0.75)
-        img = mix(img, hx('#fffdf9'), a * (0.25 + 0.6 * low))
-        img = stars(img, rng, 170, 0.9, region=0.1 + low, glow=7)
-    save(img, name, 86)
+    right = smooth(x, 0.3, 0.8)
+    img = mix(img, hx('#fbf9ff'), a * (0.15 + 0.35 * right))
+    img = mix(img, hx('#c9c4ea'), np.clip(wide * 0.38, 0, 1))
+    img = mix(img, hx('#a9b0de'), np.clip(band * 0.85, 0, 0.85))
+    img = mix(img, hx('#d3a9cb'), np.clip(band * smooth(b, 0.4, 0.8) * 0.8, 0, 0.8))
+    img = mix(img, hx('#8f8fbf'), np.clip(lane * 0.55, 0, 0.6))
+    img = mix(img, hx('#fff3da'), np.clip(core * 0.85, 0, 1))
+    img = stars(img, rng, 9000, 1.0, region=0.02 + np.clip(band, 0, 1) * 1.2, glow=0)
+    img = stars(img, rng, 380, 0.95, region=0.15 + right, glow=16)
+    save(img, 'hero-day.webp', 95)
 
 
 def backdrop():
@@ -178,7 +181,7 @@ def backdrop():
     img = screen(img, hx('#2b3f78'), a * 0.34)
     img = screen(img, hx('#5a4f92'), smooth(b, 0.55, 0.95) * 0.20)
     save(stars(img, rng, 420, 0.42, glow=0), 'backdrop-night.webp', 82)
-    img = hx('#f4f5fc')[None, None].repeat(h, 0).repeat(w, 1)
+    img = hx('#f3f5fc')[None, None].repeat(h, 0).repeat(w, 1)
     img = mix(img, hx('#e4e4f6'), a * 0.75)
     img = mix(img, hx('#dfe9f7'), smooth(b, 0.5, 0.95) * 0.7)
     save(img, 'backdrop-day.webp', 82)
@@ -299,6 +302,19 @@ def bodies():
                                     ('orb-day.webp', 32, ['#9cc3c8', '#b4d3d5', '#d5e6ea', '#f4f7f4'], 0.62)):
         rgb, a = sphere(240, seed, stops, bands=0.5, rim='#e9e4ff', dark=dark)
         save(rgb, name, 88, a)
+    # the golden family of the greeting banner
+    ringed(420, 16, ['#8a6238', '#c1945c', '#e3c08a', '#f7e6c2'], ('#f0d8a4', '#a98a5c'), 'saturn-night.webp', rim='#ffe9c0', tilt=-0.3)
+    ringed(420, 16, ['#d9b98e', '#e8cfa8', '#f3e2c6', '#fdf6e8'], ('#d8bd86', '#c9b3a0'), 'saturn-day.webp', dark=0.62, rim='#ffffff', tilt=-0.3)
+    for name, stops, dark, rim in (('jupiter-night.webp', ['#7d5036', '#b98459', '#dcb88c', '#f4e3cb'], 0.06, '#ffe2b8'),
+                                   ('jupiter-day.webp', ['#c99f80', '#e0bf9d', '#efdcc4', '#fbf4e8'], 0.6, '#ffffff')):
+        rgb, a = sphere(260, 45, stops, bands=0.86, rim=rim, dark=dark, tilt=0.2)
+        save(rgb, name, 90, a)
+    for name, stops, rim in (('crescent-night.webp', ['#c9a76a', '#ecd29c', '#fbeac2', '#fff8e4'], '#fff2cf'), ('crescent-day.webp', ['#d9bb84', '#ecd6a8', '#f8ebcb', '#fffaf0'], '#ffffff')):
+        rgb, a = sphere(300, 12, stops, craters=46, rim=None, dark=1.0, light=(0.7, 0.2, 0.6))
+        n = 300
+        yy, xx = np.mgrid[0:n, 0:n].astype(np.float32) / n * 2 - 1
+        cut = smooth(np.hypot(xx + 0.42, yy + 0.12), 0.80, 0.86)  # a true crescent: the dark side is see-through
+        save(rgb, name, 90, a * cut)
     # eight moon phases in one strip, for the month and streak marks
     strip = Image.new('RGBA', (96 * 8, 96))
     for i in range(8):
@@ -382,5 +398,4 @@ def icon():
 
 if __name__ == '__main__':
     hero_night(); hero_day()
-    sidebar('sidebar-night.webp', True); sidebar('sidebar-day.webp', False)
     backdrop(); bodies(); galaxy_tiles(); icon()

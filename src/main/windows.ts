@@ -117,7 +117,7 @@ export class WindowManager {
   private bg() {
     const theme = this.settings.get('theme');
     const dark = theme === 'system' ? nativeTheme.shouldUseDarkColors : theme === 'dark';
-    return dark ? '#0b1020' : '#f4f5fc'; // --bg in theme/global.css
+    return dark ? '#0b1020' : '#f3f5fc'; // --bg in theme/global.css
   }
 
   createDashboard(show = true): BrowserWindow {

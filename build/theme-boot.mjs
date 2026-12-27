@@ -11,7 +11,7 @@ const SOURCE = `(function () {
   var root = document.documentElement;
   root.dataset.theme = dark ? 'dark' : 'light';
   root.dataset.motion = calm ? 'reduced' : 'full';
-  root.style.backgroundColor = dark ? '#0b1020' : '#f4f5fc';
+  root.style.backgroundColor = dark ? '#0b1020' : '#f3f5fc';
 })();
 `;
 

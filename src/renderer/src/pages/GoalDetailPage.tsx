@@ -123,7 +123,7 @@ export function GoalDetailPage() {
         </div>
         <div className="goal-hero-stats">
           <Countdown goal={goal} size="lg" showSeconds />
-          <ProgressRing value={cd.progress} color={goal.color} size={96} stroke={10}><strong style={{ fontSize: 20 }}>{cd.progress}%</strong></ProgressRing>
+          <ProgressRing value={cd.progress} size={96} stroke={10}><strong style={{ fontSize: 20 }}>{cd.progress}%</strong></ProgressRing>
         </div>
         <div className="muted" style={{ fontSize: 12.5 }}>Progress: {progressLabel(goal)}</div>
       </Card>

@@ -52,7 +52,7 @@ export function HabitsPage() {
 
       {active.length > 0 && !showArchived && (
         <div className="grid grid-3 stat-row">
-          <Card color="mint" className="stat-tile"><ProgressRing value={due.length ? (done / due.length) * 100 : 0} color="mint" size={50} stroke={5}><Check size={18} aria-hidden /></ProgressRing><div><div className="stat-value">{done}/{due.length}</div><div className="stat-label">Checked in today</div></div></Card>
+          <Card color="mint" className="stat-tile"><ProgressRing value={due.length ? (done / due.length) * 100 : 0} size={50} stroke={5}><Check size={18} aria-hidden /></ProgressRing><div><div className="stat-value">{done}/{due.length}</div><div className="stat-label">Checked in today</div></div></Card>
           <Card color="cream" className="stat-tile"><div className="stat-icon"><Flame size={20} aria-hidden /></div><div><div className="stat-value">{plural(longest, 'day')}</div><div className="stat-label">Longest current streak</div></div></Card>
           <Card color="lavender" className="stat-tile"><div className="stat-icon"><ChartColumn size={20} aria-hidden /></div><div><div className="stat-value">{active.length}</div><div className="stat-label">Active habits</div></div></Card>
         </div>

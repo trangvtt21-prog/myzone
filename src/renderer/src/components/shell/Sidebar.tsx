@@ -1,7 +1,7 @@
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
-import { Constellation, Orbits, SpaceBody } from '../../illustrations/cosmos';
+import { Constellation, SkyLine } from '../../illustrations/cosmos';
 import { useAppStore, useSettings } from '../../store/useAppStore';
 import { cx } from '../ui';
 import { NAV, SETTINGS_NAV, type NavEntry } from './nav';
@@ -20,9 +20,12 @@ export function Sidebar() {
   const label = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
   return (
     <nav className={cx('sidebar', collapsed && 'collapsed')} aria-label="Main">
+      <div className="side-art" aria-hidden="true">
+        <SkyLine art="chart" /><SkyLine art="phases" /><SkyLine art="armillary" /><SkyLine art="saturn" /><SkyLine art="compass" />
+        <Constellation figure="lyra" /><Constellation figure="cygnus" className="low" />
+      </div>
       <div className="side-nav">{NAV.map((n) => <Item key={n.to} {...n} />)}<Item {...SETTINGS_NAV} /></div>
       <div className="side-sky" aria-hidden="true">
-        <Constellation figure="cygnus" /><Orbits /><SpaceBody body="planet" />
         <p>Your universe.<br />Your goals.<br />Your progress.</p>
       </div>
       {!narrow && (

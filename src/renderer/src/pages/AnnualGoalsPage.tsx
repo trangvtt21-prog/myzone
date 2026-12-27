@@ -76,7 +76,7 @@ export function AnnualGoalsPage() {
 
       {annual.length > 0 && <>
         <div className="grid annual-kpis">
-          <Card className="stat-tile kpi" color="cream"><ProgressRing value={overall ?? 0} color="cream" size={72} stroke={8}>{percent(overall === null ? null : Math.round(overall))}</ProgressRing>
+          <Card className="stat-tile kpi" color="cream"><ProgressRing value={overall ?? 0} size={72} stroke={8}>{percent(overall === null ? null : Math.round(overall))}</ProgressRing>
             <div><div className="stat-label">Overall annual progress</div><div className="kpi-sub">{overall === null ? 'Nothing recorded yet' : `Average of ${plural(measured.length, 'goal')}, each up to 100%`}</div></div></Card>
           <Kpi icon={<Target size={22} />} value={counted.length} label="Annual goals" color="blue" />
           <Kpi icon={<Trophy size={22} />} value={completed} label="Completed" color="cream" />

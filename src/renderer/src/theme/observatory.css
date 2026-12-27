@@ -1,0 +1,112 @@
+/* The Celestial Observatory layer: card frames, line art and the light on rings and bars.
+   Pictures are one-colour SVG masks from assets/sky, tinted with tokens, so a theme change only
+   swaps colours. Everything here is decoration behind the content and never takes the pointer. */
+
+/* ============ Line art ============ */
+.art-chart { --art: url('../assets/sky/chart.svg'); }
+.art-compass { --art: url('../assets/sky/compass.svg'); }
+.art-armillary { --art: url('../assets/sky/armillary.svg'); }
+.art-telescope { --art: url('../assets/sky/telescope.svg'); }
+.art-saturn { --art: url('../assets/sky/saturn.svg'); }
+.art-orbits { --art: url('../assets/sky/orbits.svg'); }
+.art-phases { --art: url('../assets/sky/phases.svg'); }
+.art-figures { --art: url('../assets/sky/figures.svg'); }
+.art-hill { --art: url('../assets/sky/hill.svg'); }
+.sky-line { display: block; pointer-events: none; background: var(--wm-gold); mask: var(--art) center / contain no-repeat; }
+
+/* ============ Card frame ============
+   A hairline inside the border that turns in around a small star at each corner. */
+.card { isolation: isolate; }
+:is(.card, .hero)::before {
+  content: ''; position: absolute; inset: 5px; z-index: -1; pointer-events: none; background: var(--gold);
+  --line: linear-gradient(rgb(0 0 0 / 0.5) 0 0);
+  mask:
+    url('../assets/sky/corner-tl.svg') 0 0 / 18px 18px no-repeat, url('../assets/sky/corner-tr.svg') 100% 0 / 18px 18px no-repeat,
+    url('../assets/sky/corner-bl.svg') 0 100% / 18px 18px no-repeat, url('../assets/sky/corner-br.svg') 100% 100% / 18px 18px no-repeat,
+    var(--line) 50% 0 / calc(100% - 36px) 1px no-repeat, var(--line) 50% 100% / calc(100% - 36px) 1px no-repeat,
+    var(--line) 0 50% / 1px calc(100% - 36px) no-repeat, var(--line) 100% 50% / 1px calc(100% - 36px) no-repeat;
+}
+.hero::before { inset: 8px; z-index: 1; }
+/* These cards are covered by a picture, so their frame lies on top of it. */
+:is(.countdown-card, .review-cover)::before { z-index: 1; }
+
+/* Tool rows and side lists are too tight for an inner frame. */
+:is(.cal-toolbar, .cal-filters, .goal-toolbar, .lib-alert, .kb-side, .kb-list)::before { display: none; }
+
+/* ============ Card watermarks ============ */
+.card::after {
+  --w: 220px; --h: 220px; --x: -70px; --y: -70px;
+  position: absolute; right: var(--x); bottom: var(--y); width: var(--w); height: var(--h); z-index: -1; pointer-events: none;
+  background: var(--wm-blue); opacity: var(--wm); mask: var(--art) center / contain no-repeat;
+}
+/* Cards with a title get a corner of the star chart, cropped to the card. */
+.card:has(> :is(.card-title, .card-head, .empty))::after {
+  content: ''; --w: 150px; --x: 0px; --y: 0px; height: min(150px, 100%); border-radius: 0 0 16px 0;
+  mask: url('../assets/sky/chart.svg') 0 calc(100% + 70px) / 220px 220px no-repeat;
+}
+.stat-tile { overflow: hidden; }
+.stat-tile::after { content: ''; --art: url('../assets/sky/orbits.svg'); --w: 96px; --h: 77px; right: 0; top: 0; bottom: auto; }
+
+.card.panel-next-goal::after { --w: 100%; height: 100%; mask: url('../assets/sky/figures.svg') calc(100% - 150px) 38px / 290px auto no-repeat, url('../assets/sky/chart.svg') calc(100% + 90px) 50% / auto 140% no-repeat; background: linear-gradient(90deg, var(--wm-blue) 50%, var(--wm-gold)); opacity: calc(var(--wm) * 1.5); }
+.card.panel-deadlines::after { --w: 100%; height: 100%; mask: url('../assets/sky/chart.svg') calc(100% + 120px) 0 / 380px 380px no-repeat, url('../assets/sky/figures.svg') 100% 100% / 70% auto no-repeat; }
+.card.panel-tasks::after { --w: 164px; height: 164px; --y: auto; top: 0; mask: url('../assets/sky/chart.svg') 0 100% / 250px 250px no-repeat; }
+.card.panel-habits::after { --w: 100%; height: 100%; mask: url('../assets/sky/compass.svg') -90px calc(100% + 90px) / 250px 250px no-repeat, url('../assets/sky/orbits.svg') 100% 0 / 170px 136px no-repeat; background: var(--wm-gold); }
+.card.panel-week::after { --w: 210px; height: 168px; --y: auto; top: 0; mask: url('../assets/sky/orbits.svg') center / contain no-repeat; background: var(--wm-gold); }
+
+.quick-stat { overflow: hidden; }
+.quick-stat::after { content: ''; --w: 78px; --h: 62px; --x: 9px; --y: 10px; background: var(--wm-gold); }
+.quick-stat:nth-child(1)::after { --art: url('../assets/sky/saturn.svg'); }
+.quick-stat:nth-child(2)::after { --art: url('../assets/sky/telescope.svg'); }
+.quick-stat:nth-child(3)::after { --art: url('../assets/sky/orbits.svg'); --x: 0px; top: 0; bottom: auto; }
+.quick-stat:nth-child(4)::after { --art: url('../assets/sky/armillary.svg'); --w: 56px; --h: 68px; }
+.quick-stat:nth-child(5)::after { --art: url('../assets/sky/phases.svg'); --w: 92px; --h: 46px; }
+.quick-stat .stat-icon { position: relative; background: var(--field); border: 1px solid var(--field-border); }
+.quick-stat .stat-icon::before { content: ''; position: absolute; inset: 3px; border: 1px dashed var(--gold); border-radius: 50%; opacity: 0.6; }
+
+/* ============ Rings, bars, countdown boxes ============ */
+.ring-orbit { fill: none; stroke: var(--gold); stroke-width: 1; stroke-dasharray: 1 5; stroke-linecap: round; opacity: 0.85; }
+:root[data-theme='dark'] .ring-value { filter: drop-shadow(0 0 4px var(--glow)); }
+:root[data-theme='dark'] .ring > svg { overflow: visible; }
+.progress > span { position: relative; }
+.with-star > span::after {
+  content: ''; position: absolute; right: -9px; top: 50%; width: 18px; height: 18px; margin-top: -9px; border-radius: 50%;
+  background: radial-gradient(circle, var(--surface) 0 2.5px, var(--grad-b) 3px 5px, var(--glow) 5.5px, transparent 9px);
+}
+.next-bar { max-width: 460px; margin: 16px 9px 2px 0; }
+.next-goal .cd-unit { position: relative; box-shadow: inset 0 0 0 3px var(--field), inset 0 0 0 4px var(--field-border); }
+.key-bar { background: linear-gradient(var(--star), var(--bar-a) 60%); }
+.key-ring { background: linear-gradient(45deg, var(--grad-a), var(--grad-b)); }
+.wb-plot i { position: relative; box-shadow: 0 0 10px -2px var(--glow); }
+.week-bars { position: relative; padding: 4px 6px 8px; border-radius: 12px; background: var(--field); border: 1px solid var(--field-border); }
+
+/* ============ Greeting banner ============ */
+.hero-sky .art-chart { width: 470px; height: 470px; right: 330px; top: -132px; opacity: 0.2; background: var(--wm-blue); }
+.hero-sky .art-compass { width: 118px; height: 118px; right: 548px; top: 44px; opacity: 0.62; }
+.hero-sky .constellation { width: 128px; right: 410px; top: 26px; }
+.hero-sky .body-saturn { width: 92px; right: 262px; top: 16px; }
+.hero-sky .body-planet { width: 74px; right: 462px; bottom: 16px; }
+.hero-sky .body-orb { width: 25px; right: 372px; bottom: 34px; }
+.hero-sky .body-jupiter { width: 54px; right: 262px; bottom: 34px; }
+.hero-sky .body-crescent { width: 56px; right: 64px; top: 28px; filter: drop-shadow(0 0 10px var(--glow)); }
+.hero-sky .art-hill { width: 330px; height: 134px; right: 0; bottom: 0; background: var(--hill); }
+@media (max-width: 1240px) {
+  .hero-sky .art-compass, .hero-sky .constellation, .hero-sky .body-planet { display: none; }
+}
+
+/* ============ Sidebar ============ */
+.side-art { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.side-art > * { position: absolute; }
+.side-art .sky-line { opacity: 0.32; }
+.side-art .art-chart { width: 230px; height: 230px; right: -96px; top: -96px; opacity: 0.3; }
+.side-art .art-phases { width: 104px; height: 52px; right: 10px; top: 4px; display: none; }
+.side-art .art-armillary { width: 58px; height: 72px; right: 14px; top: 62px; opacity: 0.75; filter: drop-shadow(0 0 7px var(--glow)); }
+.side-art .art-saturn { width: 66px; height: 44px; right: 14px; top: 232px; opacity: 0.5; }
+.side-art .constellation { width: 44px; right: 24px; top: 366px; opacity: 0.75; }
+.side-art .art-compass { width: 270px; height: 270px; left: -96px; bottom: -76px; opacity: 0.32; }
+.side-art .constellation.low { width: 70px; right: 18px; top: auto; bottom: 208px; }
+.collapsed .side-art > :not(.art-compass) { display: none; }
+@media (max-height: 820px) { .side-art .constellation.low { display: none; } }
+@media (max-height: 700px) { .side-art .art-compass { display: none; } }
+
+@media print { .card::before, .card::after, .hero::before { display: none; } }
+@media (forced-colors: active) { .sky-line, :is(.card, .hero)::before, .card::after { display: none; } }

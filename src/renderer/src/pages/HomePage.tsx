@@ -10,7 +10,7 @@ import { nextOrder, todaySummary } from '@shared/logic/tasks';
 import { addDaysKey, instantToWall, todayKeyIn } from '@shared/logic/tz';
 import { DASHBOARD_SECTIONS } from '@shared/schema';
 import type { AppData, DashboardSection, Goal, Task } from '@shared/types';
-import { CH, HabitDots, WeekBars } from '../components/charts';
+import { HabitDots, WeekBars } from '../components/charts';
 import { TimeLeft } from '../components/Countdown';
 import { Emo } from '../components/Emo';
 import { StatusBadge } from '../components/goals/GoalBits';
@@ -19,7 +19,7 @@ import { dueLabel, TaskRow } from '../components/tasks/TaskRow';
 import { Button, Card, CheckButton, EmptyState, IconButton, Modal, ProgressBar, ProgressRing, Switch, cx, tint } from '../components/ui';
 import { newTask } from '../factories';
 import { useGrowthCtx, useNow } from '../hooks/useNow';
-import { Constellation, GoalsArt, HabitsArt, MoonPhase, Orbits, SpaceBody, Star, TasksArt } from '../illustrations/cosmos';
+import { Constellation, GoalsArt, HabitsArt, MoonPhase, SkyLine, SpaceBody, Star, TasksArt } from '../illustrations/cosmos';
 import { dayName, percent } from '../lib/fmt';
 import { useAppStore, useData, useDispatch, useSettings } from '../store/useAppStore';
 import { QUOTES } from './home/quotes';
@@ -63,7 +63,11 @@ function Welcome({ onCustomize }: { onCustomize: () => void }) {
   const phase = moonPhase(noon);
   return (
     <section className="hero" aria-label="Welcome">
-      <div className="hero-sky" aria-hidden="true"><Constellation figure="cassiopeia" /><Orbits /><SpaceBody body="planet" /><SpaceBody body="moon" /></div>
+      <div className="hero-sky" aria-hidden="true">
+        <SkyLine art="chart" /><SkyLine art="compass" /><Constellation figure="plough" />
+        <SpaceBody body="saturn" /><SpaceBody body="planet" /><SpaceBody body="orb" /><SpaceBody body="jupiter" /><SpaceBody body="crescent" />
+        <SkyLine art="hill" />
+      </div>
       <div className="hero-text">
         <p className="hero-date">{dayName(today, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</p>
         <h1>{hello}{displayName ? `, ${displayName}` : ''}</h1>
@@ -111,7 +115,7 @@ function QuickStats() {
     <div className="quick-stats panel-stats">
       {tiles.map(({ label, value, sub, ring, color, icon: Icon, to }) => (
         <Link key={label} to={to} className={cx('card quick-stat', tint(color))}>
-          {ring === undefined ? <span className="stat-icon"><Icon size={19} strokeWidth={1.8} /></span> : <ProgressRing value={ring ?? 0} size={46} stroke={4} color={color}><Icon size={17} strokeWidth={1.8} aria-hidden /></ProgressRing>}
+          {ring === undefined ? <span className="stat-icon"><Icon size={19} strokeWidth={1.8} /></span> : <ProgressRing value={ring ?? 0} size={46} stroke={4}><Icon size={17} strokeWidth={1.8} aria-hidden /></ProgressRing>}
           <span><span className="stat-label">{label}</span><strong className="stat-value">{value}</strong><small>{sub}</small></span>
         </Link>
       ))}
@@ -131,14 +135,14 @@ function NextGoal() {
         <EmptyState compact art={<GoalsArt />} title="No goal on the horizon" text="Pick something worth moving toward." action={<Link to="/goals?new=1" className="btn btn-soft btn-sm"><Plus size={14} /> Add a goal</Link>} />
       ) : (
         <>
-          <div className="next-sky" aria-hidden="true"><Orbits /><SpaceBody body="orb" /></div>
           <div className="next-goal">
             <div className="grow">
               <h3><Link to={`/goals/${goal.id}`} className="goal-link">{goal.emoji ?? '🎯'} {goal.title}</Link></h3>
               <div className="item-meta"><StatusBadge standing={standing} /><span><CalendarDays size={12} aria-hidden /> {new Date(goal.deadline).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: ctx.tz })}</span></div>
               <TimeLeft target={goal.deadline} color="lavender" />
+              <div className="next-bar" aria-hidden="true"><ProgressBar value={standing.percent ?? 0} star /></div>
             </div>
-            <ProgressRing value={standing.percent ?? 0} size={104} stroke={8} color={goal.color}><span className="ring-big">{percent(standing.percent)}</span></ProgressRing>
+            <ProgressRing value={standing.percent ?? 0} size={104} stroke={7} orbit><span className="ring-big">{percent(standing.percent)}</span></ProgressRing>
           </div>
           <NextSteps goal={goal} data={data} ctx={ctx} />
           <Link to={`/goals/${goal.id}`} className="btn btn-soft btn-sm next-open">Goal details <ArrowRight size={14} aria-hidden /></Link>
@@ -253,8 +257,8 @@ function ThisWeek() {
   return (
     <Panel name="week" title="This week" icon={<Emo icon={ChartColumn} tone="blue" />} link="/statistics" linkText="Statistics">
       <div className="week-grid">
-        <div><h3 className="mini-title"><i style={{ background: CH.task }} /> Tasks completed</h3><WeekBars days={w.days} today={ctx.today} /></div>
-        <div><h3 className="mini-title"><i style={{ background: CH.habit }} /> Habit consistency</h3><HabitDots days={w.days} today={ctx.today} /></div>
+        <div><h3 className="mini-title"><i className="key-bar" /> Tasks completed</h3><WeekBars days={w.days} today={ctx.today} /></div>
+        <div><h3 className="mini-title"><i className="key-ring" /> Habit consistency</h3><HabitDots days={w.days} today={ctx.today} /></div>
         <dl className="week-facts">
           <div><dt>Tasks done</dt><dd>{w.tasks.completed}</dd></div>
           <div><dt>Check-ins</dt><dd>{w.habits.done}<small> of {w.habits.due}</small></dd></div>

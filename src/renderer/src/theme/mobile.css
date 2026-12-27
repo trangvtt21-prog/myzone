@@ -123,9 +123,12 @@
   .hero { min-height: 176px; margin-bottom: 14px; }
   .hero-text { max-width: 74%; padding: 18px; }
   .hero h1 { font-size: 29px; }
-  .hero-sky .orbits { width: 250px; right: -96px; top: 10px; }
-  .hero-sky .body-planet { width: 84px; right: -8px; top: 42px; }
-  .hero-sky .body-moon { display: none; }
+  .hero-sky .art-chart { right: -150px; top: -90px; }
+  .hero-sky .body-saturn { width: 66px; right: 24px; top: 78px; }
+  .hero-sky .body-crescent { width: 38px; right: 30px; top: 26px; }
+  .hero-sky .body-jupiter, .hero-sky .body-orb { display: none; }
+  .hero-sky .art-hill { display: none; } /* the Customize button needs this corner */
+  .card.panel-next-goal::after { mask: url('../assets/sky/chart.svg') calc(100% + 130px) 0 / 330px 330px no-repeat; opacity: var(--wm); }
   .universe, .quick-stats { gap: 12px; }
   .universe > * { flex: 1 1 100%; min-width: 0; }
   .universe > :is(.panel-next-goal, .panel-deadlines) { flex-basis: 100%; }
