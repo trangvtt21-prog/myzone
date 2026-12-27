@@ -21,7 +21,7 @@ async function dashboard(app: ElectronApplication): Promise<Page> {
   await expect.poll(() => app.windows().find((p) => !p.url().includes('#/widget')), { timeout: 20_000 }).toBeTruthy();
   const dash = app.windows().find((p) => !p.url().includes('#/widget'))!;
   await dash.waitForLoadState('domcontentloaded');
-  await dash.setViewportSize({ width: 1280, height: 940 });
+  await dash.setViewportSize({ width: 1280, height: 1300 }); // tall enough for a whole month: Playwright cannot drag while the page scrolls
   return dash;
 }
 const readData = (dir: string) => JSON.parse(fs.readFileSync(path.join(dir, 'myzone-data.json'), 'utf8'));
@@ -188,6 +188,7 @@ test('calendar: views, events, recurrence, drag and drop, linked tasks/goals/hab
   await dash.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Goals', exact: true }).click();
   await expect(dash.locator('[data-goal-id="g-portfolio"]')).toBeVisible();
   await dash.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'To-do', exact: true }).click();
+  await dash.getByRole('tab', { name: /^All \d/ }).click(); // it was moved off today above
   await expect(dash.getByRole('listitem').filter({ hasText: 'Email clients' })).toBeVisible();
   await settle(dash);
   data = readData(userData);

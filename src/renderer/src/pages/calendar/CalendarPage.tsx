@@ -381,7 +381,7 @@ function TimeGrid({ days, today, now, items, tz, cats, onOpen, onNew, onDrop }: 
                 {layoutDay(itemsOnDay(items, k), k, tz).map(({ it, top, height, lane, lanes }) => {
                   const cp = colorProps(it.source === 'internal' ? it.color ?? cats.get(it.categoryId ?? '')?.color : it.color);
                   return (
-                    <button key={it.key} type="button" className={cx('cal-block', cp.className, `src-${it.source}`, `st-${it.status}`)} data-item-key={it.key}
+                    <button key={it.key} type="button" className={cx('cal-block', height < 34 && 'short', cp.className, `src-${it.source}`, `st-${it.status}`)} data-item-key={it.key}
                       style={{ ...cp.style, top, height: Math.max(height, 20), left: `calc(${(lane / lanes) * 100}% + 2px)`, width: `calc(${100 / lanes}% - 4px)` }}
                       draggable={canDrag(it)}
                       onDragStart={(e) => { e.dataTransfer.setData('text/x-cal-item', it.key); e.dataTransfer.effectAllowed = 'move'; }}

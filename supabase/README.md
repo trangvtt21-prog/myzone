@@ -1,7 +1,5 @@
-# Supabase
+# Myzone cloud database
 
-This directory holds the local configuration for your Supabase project, along with the migrations, functions, and seed data you add over time. Commit it to version control, but leave out local CLI state such as `.temp/` and any file with secrets, like `functions/.env`.
+`migrations/` is the source of truth. `setup.sql` joins them for a single paste into a new project (`npm run setup:sql` rebuilds it).
 
-Run `supabase --help` to see what the CLI can do, or read the [local development guide](https://supabase.com/docs/guides/local-development).
-
-[Supabase](https://supabase.com) is an open source Postgres development platform.
+Every table is readable and writable only by the signed-in owner of the row. Step by step guide: [docs/CLOUD_SETUP.md](../docs/CLOUD_SETUP.md).

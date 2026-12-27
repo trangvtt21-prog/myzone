@@ -418,3 +418,5 @@ a.btn { text-decoration: none; }
 .error-screen p { max-width: 440px; }
 .error-screen pre { max-width: 560px; white-space: pre-wrap; font-size: 12.5px; color: var(--muted); user-select: text; }
 @media (hover: none) { .countdown-card .countdown-actions { opacity: 1 !important; } }
+.cal-block.short { flex-direction: row; align-items: center; gap: 6px; line-height: 1.2; white-space: nowrap; }
+.cal-block.short .cal-title { order: -1; }

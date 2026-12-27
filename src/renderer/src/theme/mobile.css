@@ -82,7 +82,7 @@
   }
   .modal-footer { flex-wrap: wrap; }
   .modal-footer .btn { flex: 1 1 auto; justify-content: center; }
-  .toasts { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); width: calc(100% - 24px); }
+  .toasts { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); left: 12px; right: 12px; align-items: center; }
   .toast { max-width: 100%; }
 
   /* Notes and library: list, then the open item full width with a back button */

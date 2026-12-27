@@ -124,7 +124,7 @@ export function YearlyReport() {
 
   return (
     <>
-      <ReportHeader title={<>My {period.year} Growth Journey</>} sub={partial ? `Records start on ${dayName(y.firstDay!)}, so earlier months are empty, not zero.` : 'Twelve months of little progress.'}>
+      <ReportHeader title={<>My {period.year} Growth Journey</>} sub={partial ? `Records start on ${dayName(y.firstDay!)}, so earlier months are empty, not zero.` : 'Twelve months, exactly as recorded.'}>
         <PeriodPicker period={period} set={set} kinds={['year']} today={ctx.today} />
         <ExportButtons name={`Yearly report ${period.year}`} sections={() => [
           { title: `Year ${period.year}, month by month`, header: ['Month', 'Tasks completed', 'Task completion %', 'Habit completion %', 'Average monthly goal achievement %', 'Average annual goal progress %', 'Goals completed', 'Milestones'],

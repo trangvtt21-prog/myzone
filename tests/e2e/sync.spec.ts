@@ -45,6 +45,10 @@ test('connect, create an account, agree, and sync between two app installs', asy
   await dash.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'To-do', exact: true }).click();
   await dash.getByLabel('New task', { exact: true }).fill('Task from device A ☁️');
   await dash.getByLabel('New task', { exact: true }).press('Enter');
+  await dash.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Countdown', exact: true }).click();
+  await dash.getByRole('button', { name: 'New countdown' }).first().click();
+  await dash.getByRole('dialog').getByLabel('Title', { exact: true }).fill('Countdown from device A');
+  await dash.getByRole('button', { name: 'Start countdown' }).click();
   await dash.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Settings', exact: true }).click();
   const card = dash.locator('.card', { has: dash.getByRole('heading', { name: 'Private cloud sync' }) });
   await card.scrollIntoViewIfNeeded();
@@ -83,6 +87,9 @@ test('connect, create an account, agree, and sync between two app installs', asy
   await expect(cardB.getByTestId('sync-status')).toHaveText('On', { timeout: 20_000 });
   await dash.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'To-do', exact: true }).click();
   await expect(dash.getByText('Task from device A ☁️')).toBeVisible();
+
+  await dash.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Countdown', exact: true }).click();
+  await expect(dash.getByRole('article', { name: 'Countdown from device A' })).toBeVisible();
 
   // History and devices are shown.
   await dash.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Settings', exact: true }).click();
