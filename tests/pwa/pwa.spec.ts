@@ -8,14 +8,16 @@ const shots = path.resolve(__dirname, '../../test-results/pwa-screens');
 fs.mkdirSync(shots, { recursive: true });
 
 const ROUTES = ['/', '/goals', '/goals/annual', '/goals/monthly', '/goals/milestones', '/tasks', '/calendar', '/habits', '/notes', '/library', '/countdown',
-  '/stats', '/stats/weekly', '/stats/yearly', '/stats/goals', '/stats/habits', '/stats/tasks', '/stats/reflection', '/stats/review', '/settings'];
+  '/statistics', '/statistics?p=day', '/statistics?p=month', '/growth', '/growth/yearly', '/growth/goals', '/growth/habits', '/growth/tasks', '/growth/reflection', '/growth/review', '/settings'];
 
 async function open(page: Page, route = '/') {
   await page.goto(`./#${route}`);
   await expect(page.locator('main#main')).toBeVisible({ timeout: 20_000 });
+  const skip = page.getByRole('button', { name: 'Look around first' }); // first start only
+  if (await skip.isVisible().catch(() => false)) await skip.click();
 }
 
-async function noSideScroll(page: Page) {
+async function noSideScroll(page: Page, where = '') {
   await page.waitForTimeout(250);
   const r = await page.evaluate(() => {
     const main = document.querySelector('main#main') as HTMLElement;
@@ -25,8 +27,8 @@ async function noSideScroll(page: Page) {
     }).slice(0, 3).map((el) => `${el.tagName}.${(el as HTMLElement).className}`.slice(0, 80));
     return { doc: document.documentElement.scrollWidth - window.innerWidth, main: main.scrollWidth - main.clientWidth, wide };
   });
-  expect(r.doc, `page wider than the screen: ${r.wide.join(', ')}`).toBeLessThanOrEqual(1);
-  expect(r.main, `content wider than the screen: ${r.wide.join(', ')}`).toBeLessThanOrEqual(1);
+  expect(r.doc, `${where} page wider than the screen: ${r.wide.join(', ')}`).toBeLessThanOrEqual(1);
+  expect(r.main, `${where} content wider than the screen: ${r.wide.join(', ')}`).toBeLessThanOrEqual(1);
 }
 
 test('manifest, icons and service worker make it installable', async ({ page, request }, info) => {
@@ -92,7 +94,7 @@ test('layout fits the screen on every page', async ({ page }, info) => {
   }
   for (const r of ROUTES) {
     await open(page, r);
-    await noSideScroll(page);
+    await noSideScroll(page, r);
     if (r === '/' || r === '/calendar' || r === '/tasks') await page.screenshot({ path: path.join(shots, `${info.project.name}${r === '/' ? '-home' : r.replace('/', '-')}.png`) });
   }
 });
@@ -104,7 +106,7 @@ test('bottom navigation and the More sheet reach every page', async ({ page }, i
   await expect(page).toHaveURL(/#\/tasks/);
   await page.locator('.bottom-nav').getByRole('link', { name: 'Calendar' }).tap();
   await expect(page).toHaveURL(/#\/calendar/);
-  for (const name of ['Habits', 'Notes', 'Library', 'Countdown', 'Growth Analytics', 'Settings']) {
+  for (const name of ['Habits', 'Notes', 'Library', 'Countdown', 'Statistics', 'Growth Analytics', 'Settings']) {
     await page.locator('.bottom-nav').getByRole('button', { name: 'More' }).tap();
     const sheet = page.getByRole('dialog', { name: 'More pages' });
     await expect(sheet).toBeVisible();
@@ -134,7 +136,7 @@ test('works offline: opens, saves and keeps changes after reload', async ({ page
   await page.reload();
   await expect(page.getByText('Buy flowers 🌷 (offline)')).toBeVisible({ timeout: 15_000 });
   await context.setOffline(false);
-  await expect(page.getByTestId('sync-chip')).toHaveCount(0); // not set up: no chip once online
+  await expect(page.getByTestId('sync-chip')).toContainText('On this device'); // cloud sync is not set up
 });
 
 test('notes: list, then the note full screen with a way back', async ({ page }, info) => {
@@ -143,7 +145,7 @@ test('notes: list, then the note full screen with a way back', async ({ page }, 
   await page.getByRole('button', { name: 'New note' }).first().tap();
   const editor = page.getByRole('region', { name: 'Note editor' });
   await expect(editor).toBeVisible();
-  await expect(page.getByRole('region', { name: /All notes|Folder|Favorites/ }).first()).toBeHidden();
+  await expect(page.getByRole('region', { name: /All notes|Folder|Pinned/ }).first()).toBeHidden();
   await page.getByRole('button', { name: 'All notes' }).last().tap();
   await expect(editor).toBeHidden();
   await noSideScroll(page);

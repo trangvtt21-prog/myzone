@@ -12,8 +12,8 @@ export interface Loopback {
 }
 
 const page = (title: string, text: string) => `<!doctype html><meta charset="utf-8"><title>${title}</title>
-<body style="font-family:system-ui,sans-serif;background:#fff8f1;color:#4a3f55;display:grid;place-items:center;height:100vh;margin:0">
-<div style="text-align:center;background:#fff;padding:32px 40px;border-radius:24px;box-shadow:0 8px 28px rgba(186,140,170,.2)"><div style="font-size:42px">🌷</div><h2>${title}</h2><p>${text}</p></div>`;
+<body style="font-family:system-ui,sans-serif;background:#0b1020;color:#f4f5fb;display:grid;place-items:center;height:100vh;margin:0">
+<div style="text-align:center;background:#142342;padding:32px 40px;border-radius:24px;box-shadow:0 8px 28px rgba(2,6,18,.4)"><div style="font-size:30px;color:#e8d39b">✦</div><h2>${title}</h2><p>${text}</p></div>`;
 
 export async function startLoopback(expectedState: string, timeoutMs = 5 * 60_000): Promise<Loopback> {
   let resolve!: (r: LoopbackResult) => void;

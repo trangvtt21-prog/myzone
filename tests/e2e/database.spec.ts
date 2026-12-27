@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { readySettings } from './ready';
 
 // Phase 4: the packaged-style app moves data into SQLite on first start, keeps
 // the JSON mirror current, survives restarts, and shows the Database card.
@@ -12,7 +13,7 @@ fs.mkdirSync(shots, { recursive: true });
 const real = path.join(root, 'tests', 'private', 'real-backup-2026-12-14_150916.json');
 const fixture = fs.existsSync(real) ? real : path.join(root, 'tests', 'unit', 'fixtures', 'v1-data.json');
 
-const launch = (userData: string) => electron.launch({ args: [root, '--no-sandbox'], env: { ...process.env, MYZONE_USER_DATA: userData, MYZONE_LIBRARY_DIR: path.join(userData, 'library'), NODE_ENV: 'production' } });
+const launch = (userData: string) => (readySettings(userData), electron.launch({ args: [root, '--no-sandbox'], env: { ...process.env, MYZONE_USER_DATA: userData, MYZONE_LIBRARY_DIR: path.join(userData, 'library'), NODE_ENV: 'production' } }));
 async function dashboard(app: ElectronApplication): Promise<Page> {
   await expect.poll(() => app.windows().find((p) => !p.url().includes('#/widget')), { timeout: 20_000 }).toBeTruthy();
   const dash = app.windows().find((p) => !p.url().includes('#/widget'))!;
@@ -33,7 +34,7 @@ test('data moves into SQLite safely and stays there across restarts', async () =
 
   let app = await launch(userData);
   let dash = await dashboard(app);
-  await expect(dash.getByRole('link', { name: 'Settings', exact: true })).toBeVisible();
+  await expect(dash.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Settings', exact: true })).toBeVisible();
   const dbFile = path.join(userData, 'myzone.db');
   await expect.poll(() => fs.existsSync(dbFile)).toBe(true);
   const backups = fs.readdirSync(path.join(userData, 'backups'));
@@ -43,14 +44,14 @@ test('data moves into SQLite safely and stays there across restarts', async () =
   expect(report.ok).toBe(true);
 
   // Add a task through the app.
-  await dash.getByRole('link', { name: 'To-do', exact: true }).click();
+  await dash.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'To-do', exact: true }).click();
   const input = dash.getByLabel("New task", { exact: true });
   await input.fill('Stored in SQLite 🗄️');
   await input.press('Enter');
   await expect(dash.getByText('Stored in SQLite 🗄️')).toBeVisible();
 
   // Settings → Database card.
-  await dash.getByRole('link', { name: 'Settings', exact: true }).click();
+  await dash.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Settings', exact: true }).click();
   await expect(dash.getByTestId('db-status')).toHaveText('SQLite active');
   await dash.getByRole('button', { name: 'Check' }).click();
   await expect(dash.getByTestId('db-report')).toContainText('No problems found');
@@ -70,7 +71,7 @@ test('data moves into SQLite safely and stays there across restarts', async () =
   // Restart: loads from the database (no new migration).
   app = await launch(userData);
   dash = await dashboard(app);
-  await dash.getByRole('link', { name: 'To-do', exact: true }).click();
+  await dash.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'To-do', exact: true }).click();
   await expect(dash.getByText('Stored in SQLite 🗄️')).toBeVisible();
   const migrations = fs.readdirSync(path.join(userData, 'backups')).filter((f) => f.startsWith('database-migration.'));
   expect(migrations).toHaveLength(1);

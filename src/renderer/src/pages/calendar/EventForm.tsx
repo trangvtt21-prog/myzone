@@ -102,7 +102,7 @@ export function EventFormModal({ draft, onClose }: { draft: EventDraft; onClose:
     if (!e) {
       if (findDuplicate(data.events, candidate)) return setError('An identical event already exists at that time.');
       dispatch({ type: 'event/add', event: candidate });
-      toast('Event added 📅');
+      toast('Event added');
     } else if (editingOne) {
       const { id: _id, recurrence: _r, ...rest } = candidate;
       void _id; void _r;
@@ -246,7 +246,7 @@ export function EventFormModal({ draft, onClose }: { draft: EventDraft; onClose:
           <span className="field-label">Reminders</span>
           {reminders.map((rm) => (
             <div key={rm.id} className="row">
-              <span className="grow">🔔 {reminderLabel(rm.minutesBefore)}</span>
+              <span className="grow">{reminderLabel(rm.minutesBefore)}</span>
               <IconButton label={`Remove reminder ${reminderLabel(rm.minutesBefore)}`} danger small onClick={() => setReminders((l) => l.filter((x) => x.id !== rm.id))}><Trash2 size={14} /></IconButton>
             </div>
           ))}
@@ -271,7 +271,7 @@ export function EventFormModal({ draft, onClose }: { draft: EventDraft; onClose:
           <span className="field-label">Related documents</span>
           {documents.map((d) => (
             <div key={d.id} className="row">
-              <span className="grow truncate">📎 {d.title}{d.url && d.url !== d.title ? <span className="muted"> · {d.url}</span> : null}</span>
+              <span className="grow truncate">{d.title}{d.url && d.url !== d.title ? <span className="muted"> · {d.url}</span> : null}</span>
               <IconButton label={`Remove document ${d.title}`} danger small onClick={() => setDocuments((l) => l.filter((x) => x.id !== d.id))}><Trash2 size={14} /></IconButton>
             </div>
           ))}

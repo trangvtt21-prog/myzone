@@ -1,5 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react';
-import { createHashRouter, RouterProvider } from 'react-router-dom';
+import { createHashRouter, RouterProvider, useRouteError } from 'react-router-dom';
+import { Button } from './components/ui';
+import { EmptyArt } from './illustrations/cosmos';
 import { DashboardLayout } from './components/Layout';
 import { useAppStore } from './store/useAppStore';
 import { useApplyTheme } from './hooks/useTheme';
@@ -19,7 +21,7 @@ import { LibraryPage } from './pages/LibraryPage';
 import { WidgetApp } from './widget/WidgetApp';
 
 // Charts are the heaviest part; load them only when the page is opened.
-const StatsPage = lazy(() => import('./pages/StatsPage'));
+const StatisticsPage = lazy(() => import('./pages/StatisticsPage'));
 const growth = () => import('./pages/growth');
 const GrowthLayout = lazy(() => growth().then((m) => ({ default: m.GrowthLayout })));
 const MonthlyReport = lazy(() => growth().then((m) => ({ default: m.MonthlyReport })));
@@ -30,11 +32,26 @@ const TaskAnalytics = lazy(() => growth().then((m) => ({ default: m.TaskAnalytic
 const MonthlyReflection = lazy(() => growth().then((m) => ({ default: m.MonthlyReflection })));
 const YearInReview = lazy(() => growth().then((m) => ({ default: m.YearInReview })));
 
+/** Shown instead of a page that failed to draw. The data is untouched. */
+function ErrorScreen() {
+  const error = useRouteError();
+  return (
+    <div className="error-screen" role="alert">
+      <EmptyArt body="moon" figure="lyra" />
+      <h1>This page could not be shown</h1>
+      <p className="soft">Your data is saved and has not changed. Reload the app, and if it happens again, pass on the message below.</p>
+      <pre>{error instanceof Error ? error.message : String(error)}</pre>
+      <Button onClick={() => { location.hash = '/'; location.reload(); }}>Reload Myzone</Button>
+    </div>
+  );
+}
+
 const router = createHashRouter([
   { path: '/widget', element: <WidgetApp /> },
   {
     path: '/',
     element: <DashboardLayout />,
+    errorElement: <ErrorScreen />,
     children: [
       { index: true, element: <HomePage /> },
       { path: 'goals', element: <GoalsPage /> },
@@ -47,11 +64,10 @@ const router = createHashRouter([
       { path: 'habits', element: <HabitsPage /> },
       { path: 'notes', element: <NotesPage /> },
       {
-        path: 'stats',
+        path: 'growth',
         element: <Suspense fallback={<div className="page" />}><GrowthLayout /></Suspense>,
         children: [
           { index: true, element: <MonthlyReport /> },
-          { path: 'weekly', element: <StatsPage /> },
           { path: 'yearly', element: <YearlyReport /> },
           { path: 'goals', element: <GoalAnalytics /> },
           { path: 'habits', element: <HabitAnalytics /> },
@@ -60,6 +76,7 @@ const router = createHashRouter([
           { path: 'review', element: <YearInReview /> },
         ],
       },
+      { path: 'statistics', element: <Suspense fallback={<div className="page" />}><StatisticsPage /></Suspense> },
       { path: 'calendar', element: <CalendarPage /> },
       { path: 'library', element: <LibraryPage /> },
       { path: 'settings', element: <SettingsPage /> },

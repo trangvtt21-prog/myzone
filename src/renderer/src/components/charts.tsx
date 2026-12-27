@@ -1,7 +1,7 @@
 // The one chart kit of the Growth pages. Colours come from the theme's --ch-* tokens
 // (goals, habits, tasks, planned, remaining, overdue); text always uses the text colours.
 import { Table2 } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import {
   Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, LabelList, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
@@ -64,7 +64,7 @@ export function Lines({ data, series, unit, max, height = 230, note, onPick }: {
           <Tooltip content={<Tip unit={unit} note={note} />} cursor={{ stroke: 'var(--border-strong, var(--border))' }} />
           {series.length > 1 && <Legend iconType="plainline" formatter={(v) => <span className="legend-text">{v}</span>} />}
           {series.map((s) => (
-            <Line key={s.key} type="linear" dataKey={s.key} name={s.name} stroke={s.color} strokeWidth={s.dashed ? 2 : 2.5} strokeDasharray={s.dashed ? '5 5' : undefined}
+            <Line key={s.key} type="linear" dataKey={s.key} name={s.name} stroke={s.color} strokeWidth={2} strokeDasharray={s.dashed ? '5 5' : undefined}
               dot={s.dashed ? false : { r: 4, fill: s.color, stroke: 'var(--surface)', strokeWidth: 2 }} activeDot={{ r: 6 }} connectNulls={false} isAnimationActive={false} />
           ))}
         </LineChart>
@@ -82,7 +82,7 @@ export function AreaTrend({ data, dataKey, name, color, unit, max, height = 210,
           <XAxis dataKey="label" {...axis} interval="preserveStartEnd" minTickGap={14} />
           <YAxis domain={max ? [0, max] : undefined} allowDecimals={false} unit={unit} {...axis} />
           <Tooltip content={<Tip unit={unit} note={note} />} />
-          <Area type="linear" dataKey={dataKey} name={name} stroke={color} strokeWidth={2.5} fill={color} fillOpacity={0.22} dot={data.length <= 31 ? { r: 3, fill: color, fillOpacity: 1, stroke: 'var(--surface)' } : false} connectNulls={false} isAnimationActive={false} />
+          <Area type="linear" dataKey={dataKey} name={name} stroke={color} strokeWidth={2} fill={color} fillOpacity={0.14} dot={data.length <= 31 ? { r: 3, fill: color, fillOpacity: 1, stroke: 'var(--surface)' } : false} connectNulls={false} isAnimationActive={false} />
         </AreaChart>
       </ResponsiveContainer>
     </div>
@@ -177,5 +177,36 @@ export function DataTable({ header, rows, label }: { header: string[]; rows: Rea
         <tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody>
       </table>
     </div>
+  );
+}
+
+// ---------- Small charts of the Home page ----------
+interface MiniDay { day: string; tasks: number | null; habitDue: number; habitDone: number; habitRate: number | null }
+const weekday = (day: string) => dayName(day, { weekday: 'short' });
+
+/** Seven columns of completed tasks with the number on top; days to come stay empty. */
+export function WeekBars({ days, today }: { days: MiniDay[]; today: string }) {
+  const max = Math.max(1, ...days.map((d) => d.tasks ?? 0));
+  return (
+    <ul className="week-bars" aria-label="Tasks completed per day">
+      {days.map((d) => (
+        <li key={d.day} className={cx(d.day === today && 'today')} title={`${dayName(d.day)}: ${d.tasks === null ? 'no data' : `${d.tasks} completed`}`}>
+          <span className="wb-num">{d.tasks || ''}</span><span className="wb-plot"><i style={{ height: `${((d.tasks ?? 0) / max) * 100}%` }} /></span><span className="wb-day">{weekday(d.day)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** One ring per day, filled by the share of that day's habits checked in. */
+export function HabitDots({ days, today }: { days: MiniDay[]; today: string }) {
+  return (
+    <ul className="habit-dots" aria-label="Habits done per day">
+      {days.map((d) => (
+        <li key={d.day} className={cx(d.day === today && 'today')} title={`${dayName(d.day)}: ${d.habitRate === null ? 'nothing scheduled or recorded' : `${d.habitDone} of ${d.habitDue} habits`}`}>
+          <span className={cx('hd', d.habitRate === null && 'none')} style={{ '--v': `${d.habitRate ?? 0}%` } as CSSProperties}><b>{d.habitRate === null ? '' : `${d.habitDone}/${d.habitDue}`}</b></span><span className="wb-day">{weekday(d.day)}</span>
+        </li>
+      ))}
+    </ul>
   );
 }

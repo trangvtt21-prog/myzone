@@ -60,7 +60,7 @@ export function CalendarsCard() {
               </div>
             ) : (
               <>
-                {p === 'google' && !info.backendReady && <p className="muted" style={{ fontSize: 12.5 }}>⚠️ {info.backendHint}</p>}
+                {p === 'google' && !info.backendReady && <p className="muted" style={{ fontSize: 12.5 }}>{info.backendHint}</p>}
                 {conns.map((c) => (
                   <div key={c.id} className="cal-conn" data-testid="connection">
                     <div className="row-between wrap">

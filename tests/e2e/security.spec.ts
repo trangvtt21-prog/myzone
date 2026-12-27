@@ -2,6 +2,7 @@ import { _electron as electron, expect, test, type ElectronApplication, type Pag
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { readySettings } from './ready';
 import { pathToFileURL } from 'node:url';
 
 // Phase 8 security checks against the real app: every window locked down
@@ -9,7 +10,7 @@ import { pathToFileURL } from 'node:url';
 // app's own page, IPC only from the app's own windows, no browser permissions,
 // no programs started from links, and the widget / tray lifecycle.
 const root = path.resolve(__dirname, '../..');
-const launch = (userData: string) => electron.launch({ args: [root, '--no-sandbox'], env: { ...process.env, MYZONE_USER_DATA: userData, MYZONE_LIBRARY_DIR: path.join(userData, 'library'), NODE_ENV: 'production' } });
+const launch = (userData: string) => (readySettings(userData), electron.launch({ args: [root, '--no-sandbox'], env: { ...process.env, MYZONE_USER_DATA: userData, MYZONE_LIBRARY_DIR: path.join(userData, 'library'), NODE_ENV: 'production' } }));
 
 async function windows(app: ElectronApplication) {
   await expect.poll(() => app.windows().length, { timeout: 20_000 }).toBeGreaterThanOrEqual(2);

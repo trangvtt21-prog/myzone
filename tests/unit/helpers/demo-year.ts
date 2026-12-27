@@ -40,7 +40,7 @@ export function demoYear(until = '2027-09-15'): AppData {
     const month = Number(day.slice(5, 7));
     if (dom === 1) go(day, { type: 'history/tick' });
     for (const h of d.habits) {
-      const due = h.schedule.type === 'daily' || h.schedule.days.includes(weekdayOfKey(day));
+      const due = h.schedule.type !== 'weekdays' || h.schedule.days.includes(weekdayOfKey(day));
       if (due && rnd() < chance[h.id] + month * 0.012) go(day, { type: 'habit/toggleCheckIn', id: h.id, date: day });
     }
     if (dom % 3 === 1) {

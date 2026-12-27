@@ -177,6 +177,16 @@ CREATE TABLE reviews (${COMMON},
   PRIMARY KEY (id));
 `,
   },
+  {
+    id: 4,
+    name: 'countdowns',
+    sql: `
+CREATE TABLE countdowns (${COMMON},
+  target TEXT NOT NULL, event_id TEXT, pinned INTEGER,
+  PRIMARY KEY (id));
+CREATE INDEX countdowns_target ON countdowns(target);
+`,
+  },
 ];
 
 export const checksum = (m: SqlMigration) => createHash('sha256').update(m.sql).digest('hex');
@@ -197,5 +207,6 @@ export const TABLE_SPEC: Record<TableName, { pk: string[]; cols: string[] }> = {
   goal_progress: { pk: ['id'], cols: ['goal_id', 'kind', 'date', 'month', 'value'] },
   activity_log: { pk: ['id'], cols: ['kind', 'ref_id', 'goal_id', 'removed_at'] },
   reviews: { pk: ['id'], cols: ['period', 'key'] },
+  countdowns: { pk: ['id'], cols: ['target', 'event_id', 'pinned'] },
   migration_log: { pk: ['id'], cols: ['from_version', 'to_version'] },
 };

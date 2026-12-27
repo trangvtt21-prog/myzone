@@ -2,6 +2,7 @@ import { _electron as electron, expect, test, type ElectronApplication, type Pag
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { readySettings } from './ready';
 import { createHash } from 'node:crypto';
 import JSZip from 'jszip';
 
@@ -10,7 +11,7 @@ const shots = path.join(root, 'test-results', 'screens');
 fs.mkdirSync(shots, { recursive: true });
 const fixture = path.join(root, 'tests', 'unit', 'fixtures', 'v1-data.json');
 
-const launch = (userData: string) => electron.launch({ args: [root, '--no-sandbox'], env: { ...process.env, MYZONE_USER_DATA: userData, MYZONE_LIBRARY_DIR: path.join(userData, 'library'), NODE_ENV: 'production' } });
+const launch = (userData: string) => (readySettings(userData), electron.launch({ args: [root, '--no-sandbox'], env: { ...process.env, MYZONE_USER_DATA: userData, MYZONE_LIBRARY_DIR: path.join(userData, 'library'), NODE_ENV: 'production' } }));
 async function dashboard(app: ElectronApplication): Promise<Page> {
   await expect.poll(() => app.windows().find((p) => !p.url().includes('#/widget')), { timeout: 20_000 }).toBeTruthy();
   const dash = app.windows().find((p) => !p.url().includes('#/widget'))!;
@@ -51,9 +52,9 @@ test('notes knowledge base and document library, with recovery after restart', a
 
   // ---- v1 data migrated to the current version: the old plain note is still there ----
   const migrated = readData(userData);
-  expect(migrated.schemaVersion).toBe(5);
+  expect(migrated.schemaVersion).toBe(6);
   expect(migrated.notes[0]).toMatchObject({ id: 'n1', content: 'Pastel stickers' });
-  await dash.getByRole('link', { name: 'Notes' }).click();
+  await dash.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Notes', exact: true }).click();
   await expect(dash.getByRole('heading', { name: 'Notes', level: 1 })).toBeVisible();
   await expect(dash.getByText('Pastel stickers')).toBeVisible();
 
@@ -104,7 +105,7 @@ test('notes knowledge base and document library, with recovery after restart', a
   await dash.keyboard.press('Enter');
   await dash.getByLabel('Add tag').fill('speaking');
   await dash.keyboard.press('Enter');
-  await dash.getByRole('button', { name: 'Add to favorites' }).click();
+  await dash.getByRole('button', { name: 'Pin note' }).click();
   await dash.getByRole('button', { name: 'Link to…' }).click();
   await dash.getByLabel('Search items to link').fill('IELTS');
   await dash.getByRole('dialog').getByRole('button', { name: /IELTS 7.5/ }).click();
@@ -139,7 +140,7 @@ test('notes knowledge base and document library, with recovery after restart', a
 
   // ---- The goal page lists the linked note ----
   await dash.goto(dash.url().replace(/#.*$/, '#/goals/g-ielts'));
-  await expect(dash.getByText('📝 Notes about this goal')).toBeVisible();
+  await expect(dash.getByText('Notes about this goal')).toBeVisible();
   await expect(dash.getByRole('link', { name: /Speaking practice/ })).toBeVisible();
   await dash.getByRole('link', { name: /Speaking practice/ }).click();
   await expect(dash.getByLabel('Note title')).toHaveValue('Speaking practice');
@@ -156,7 +157,7 @@ test('notes knowledge base and document library, with recovery after restart', a
   await dash.getByRole('dialog').getByRole('button', { name: 'Close' }).first().click();
 
   // ---- Library: import (picker path, File objects and paths), duplicates, metadata ----
-  await dash.getByRole('link', { name: 'Library' }).click();
+  await dash.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Library', exact: true }).click();
   await expect(dash.getByRole('heading', { name: 'Library', level: 1 })).toBeVisible();
   await dash.getByRole('button', { name: 'New library folder' }).click();
   await dash.getByLabel('Folder name').fill('Work');
@@ -236,7 +237,7 @@ test('notes knowledge base and document library, with recovery after restart', a
   fs.writeFileSync(path.join(lib, '.importing-crash'), 'partial');
   app = await launch(userData);
   dash = await dashboard(app);
-  await dash.getByRole('link', { name: 'Library' }).click();
+  await dash.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Library', exact: true }).click();
   await expect(dash.getByText(/1 file is missing/)).toBeVisible();
   await expect(dash.getByText(/is not listed yet/)).toBeVisible();
   expect(fs.existsSync(path.join(lib, '.importing-crash'))).toBe(false);
@@ -245,7 +246,7 @@ test('notes knowledge base and document library, with recovery after restart', a
   await expect(dash.getByRole('row', { name: 'File Added in Explorer.txt' })).toBeVisible();
   await expect(dash.getByText(/is not listed yet/)).toHaveCount(0);
   // Notes are all still there.
-  await dash.getByRole('link', { name: 'Notes' }).click();
+  await dash.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Notes', exact: true }).click();
   await expect(dash.getByRole('button', { name: 'Note Speaking practice' })).toBeVisible();
   await quit(app);
 });

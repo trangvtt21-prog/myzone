@@ -66,6 +66,7 @@ export function databaseCounts(store: SqliteStore): Record<string, number> {
     goalProgress: n('SELECT COUNT(*) AS n FROM goal_progress'),
     activityLog: n('SELECT COUNT(*) AS n FROM activity_log'),
     reviews: n('SELECT COUNT(*) AS n FROM reviews'),
+    countdowns: n('SELECT COUNT(*) AS n FROM countdowns'),
     migrationLog: n('SELECT COUNT(*) AS n FROM migration_log'),
   };
 }

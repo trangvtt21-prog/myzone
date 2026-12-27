@@ -26,7 +26,7 @@ export function AnnualGoalsTable({ rows, month, title = 'Annual goals this month
   const nav = useNavigate();
   return (
     <Card>
-      <div className="card-title"><h2><Emo e="🌻" icon={Target} tone="gold" />{' '}{title}</h2></div>
+      <div className="card-title"><h2><Emo icon={Target} tone="gold" />{' '}{title}</h2></div>
       {rows.length === 0 ? <None>No annual goals ran in this period.</None> : (
         <div className="table-scroll" data-scroll-x>
           <table className="breakdown month-table goal-table">
@@ -72,10 +72,10 @@ export function GoalList({ title, rows, ctx, empty }: { title: string; rows: Goa
 export function GoalCharts({ goals }: { goals: GoalReport }) {
   return (
     <>
-      <ChartCard title={<><Emo e="🏷️" icon={Tag} tone="peach" /> Goals by category</>} note="Completed goals of all goals that ran in this period (cancelled goals left out).">
+      <ChartCard title={<><Emo icon={Tag} tone="peach" /> Goals by category</>} note="Completed goals of all goals that ran in this period (cancelled goals left out).">
         {goals.byCategory.length === 0 ? <None>No goals in this period.</None> : <HBars rows={goals.byCategory.map((c) => ({ key: c.id, label: c.name, value: c.completed, max: c.total, text: `${c.completed} of ${c.total}` }))} />}
       </ChartCard>
-      <ChartCard title={<><Emo e="🎯" icon={Target} tone="gold" /> Goal achievement spread</>} note="How many goals had reached each share of their target by the end of the period. Countdowns and goals without records are left out."
+      <ChartCard title={<><Emo icon={Target} tone="gold" /> Goal achievement spread</>} note="How many goals had reached each share of their target by the end of the period. Countdowns and goals without records are left out."
         table={goals.distribution.length ? { header: ['Achieved', 'Goals'], rows: goals.distribution.map((d) => [d.label, d.count]) } : undefined}>
         {goals.distribution.length === 0 ? <None /> : <Bars data={goals.distribution.map((d) => ({ label: d.label, count: d.count }))} series={[{ key: 'count', name: 'Goals', color: CH.goal }]} />}
       </ChartCard>
@@ -86,7 +86,7 @@ export function GoalCharts({ goals }: { goals: GoalReport }) {
 export function Timeline({ items, title = 'Achievements' }: { items: { day: string; title: string; sub?: string; kind: 'goal' | 'milestone' }[]; title?: string }) {
   return (
     <Card>
-      <div className="card-title"><h2><Emo e="🌼" icon={Flag} tone="gold" />{' '}{title}</h2><span className="muted">{items.length}</span></div>
+      <div className="card-title"><h2><Emo icon={Flag} tone="gold" />{' '}{title}</h2><span className="muted">{items.length}</span></div>
       {items.length === 0 ? <None>No goals or milestones were completed in this period.</None> : (
         <ol className="timeline">{items.map((i, n) => <li key={n} className={i.kind}><time>{dayName(i.day, { month: 'short', day: 'numeric' })}</time><div><strong>{i.title}</strong><span className="muted">{i.kind === 'goal' ? 'Goal completed' : `Milestone${i.sub ? ` of ${i.sub}` : ''}`}</span></div></li>)}</ol>
       )}
@@ -113,13 +113,13 @@ function trend(daily: HabitReport['daily']) {
 export function HabitSection({ habits, oneMonth, detail }: { habits: HabitReport; oneMonth: boolean; detail?: boolean }) {
   const { weekStartsOn } = useSettings();
   const h = habits;
-  if (!h.due) return <Card><div className="card-title"><h2><Emo e="🌱" icon={Sprout} tone="mint" />{' '}Habits</h2></div><None>No habit was scheduled in this period.</None></Card>;
+  if (!h.due) return <Card><div className="card-title"><h2><Emo icon={Sprout} tone="mint" />{' '}Habits</h2></div><None>No habit was scheduled in this period.</None></Card>;
   const best = h.habits[0];
   const least = h.habits.length > 1 ? h.habits[h.habits.length - 1] : null;
   const rateNote = 'Completion = completed scheduled days ÷ scheduled days. Rest days, paused or archived time, days before the habit existed and future days are left out; today counts once it is checked.';
   return (
     <>
-      <ChartCard title={<><Emo e="🌱" icon={Sprout} tone="mint" /> Habit consistency</>} note={rateNote} table={{ header: ['Habit', 'Scheduled', 'Completed', 'Completion', 'Current streak', 'Longest streak'], rows: h.habits.map((x) => [x.name, x.due, x.done, percent(x.rate), x.currentStreak, x.longestStreak]) }}>
+      <ChartCard title={<><Emo icon={Sprout} tone="mint" /> Habit consistency</>} note={rateNote} table={{ header: ['Habit', 'Scheduled', 'Completed', 'Completion', 'Current streak', 'Longest streak'], rows: h.habits.map((x) => [x.name, x.due, x.done, percent(x.rate), x.currentStreak, x.longestStreak]) }}>
         <Donut parts={[{ name: 'Completed', value: h.done, color: CH.habit }, { name: 'Missed', value: h.due - h.done, color: CH.rest }]} center={percent(h.rate)} caption={`${h.done} of ${h.due}`} />
         <div className="facts">
           <div><Sprout size={15} aria-hidden /> Most consistent: <strong>{best.name}</strong> ({percent(best.rate)})</div>
@@ -127,7 +127,7 @@ export function HabitSection({ habits, oneMonth, detail }: { habits: HabitReport
           <div><Flame size={15} aria-hidden /> Longest streak: <strong>{plural(Math.max(...h.habits.map((x) => x.longestStreak)), 'day')}</strong></div>
         </div>
       </ChartCard>
-      <ChartCard title={<><Emo e="📅" icon={CalendarCheck2} tone="mint" /> {oneMonth ? 'Day by day' : h.daily.length > 62 ? 'Weekly trend' : 'Daily trend'}</>} note={oneMonth ? 'Darker = a larger share of that day’s habits. Empty = nothing scheduled.' : 'Share of the scheduled habits that was completed.'}
+      <ChartCard title={<><Emo icon={CalendarCheck2} tone="mint" /> {oneMonth ? 'Day by day' : h.daily.length > 62 ? 'Weekly trend' : 'Daily trend'}</>} note={oneMonth ? 'Darker = a larger share of that day’s habits. Empty = nothing scheduled.' : 'Share of the scheduled habits that was completed.'}
         table={{ header: ['Day', 'Completed', 'Scheduled', 'Completion'], rows: h.daily.filter((d) => d.due).map((d) => [dayName(d.day), d.done, d.due, percent(d.rate)]) }}>
         {oneMonth ? <MonthHeat days={h.daily} weekStartsOn={weekStartsOn} />
           : <AreaTrend data={trend(h.daily)} dataKey="rate" name="Completed" color={CH.habit} unit="%" max={100} />}
@@ -144,15 +144,15 @@ export function HabitSection({ habits, oneMonth, detail }: { habits: HabitReport
 
 export function TaskSection({ tasks: t }: { tasks: TaskReport }) {
   const nothing = !t.eligible && !t.created && !t.completed;
-  if (nothing) return <Card><div className="card-title"><h2><Emo e="✅" icon={ListChecks} tone="mint" />{' '}Tasks</h2></div><None>No tasks in this period.</None></Card>;
+  if (nothing) return <Card><div className="card-title"><h2><Emo icon={ListChecks} tone="mint" />{' '}Tasks</h2></div><None>No tasks in this period.</None></Card>;
   return (
     <>
-      <ChartCard title={<><Emo e="✅" icon={ListChecks} tone="mint" /> Task completion</>} note="Rate = done ÷ tasks that were due in the period or completed in it. Tasks without a date count when you complete them.">
+      <ChartCard title={<><Emo icon={ListChecks} tone="mint" /> Task completion</>} note="Rate = done ÷ tasks that were due in the period or completed in it. Tasks without a date count when you complete them.">
         <Donut parts={[{ name: 'Done', value: t.done, color: CH.task }, { name: 'Remaining', value: t.remaining, color: CH.rest }]} center={percent(t.rate)} caption={`${t.done} of ${t.eligible}`} />
         <div className="facts"><div>Created: <strong>{t.created}</strong></div><div>Completed: <strong>{t.completed}</strong></div><div className={cx(t.overdue > 0 && 'late')}>Overdue: <strong>{t.overdue}</strong></div></div>
       </ChartCard>
       {t.weekly.length > 0 && (
-        <ChartCard title={<><Emo e="📈" icon={CalendarRange} tone="blue" /> Completed per week</>} note="Weeks counted from the first day of the period." table={{ header: ['Days', 'Completed'], rows: t.weekly.map((w) => [`${dayName(w.from)} to ${dayName(w.to)}`, w.completed]) }}>
+        <ChartCard title={<><Emo icon={CalendarRange} tone="blue" /> Completed per week</>} note="Weeks counted from the first day of the period." table={{ header: ['Days', 'Completed'], rows: t.weekly.map((w) => [`${dayName(w.from)} to ${dayName(w.to)}`, w.completed]) }}>
           <Bars data={t.weekly.map((w) => ({ label: w.label, full: `${dayName(w.from)} to ${dayName(w.to)}`, completed: w.completed }))} series={[{ key: 'completed', name: 'Completed', color: CH.task }]} />
         </ChartCard>
       )}
@@ -167,10 +167,10 @@ export function TaskBreakdown({ tasks: t }: { tasks: TaskReport }) {
   const gMax = Math.max(1, ...t.byGoal.map((c) => c.completed));
   return (
     <>
-      <ChartCard title={<><Emo e="🏷️" icon={Tag} tone="peach" /> Completed by category</>}>
+      <ChartCard title={<><Emo icon={Tag} tone="peach" /> Completed by category</>}>
         {t.byCategory.length === 0 ? <None>No tasks were completed in this period.</None> : <HBars color={CH.task} rows={t.byCategory.map((c) => ({ key: c.id, label: c.name, value: c.completed, max: cMax, text: num(c.completed) }))} />}
       </ChartCard>
-      <ChartCard title={<><Emo e="🎯" icon={Target} tone="gold" /> Completed by goal</>}>
+      <ChartCard title={<><Emo icon={Target} tone="gold" /> Completed by goal</>}>
         {t.byGoal.length === 0 ? <None>No completed task was linked to a goal.</None> : <HBars color={CH.task} rows={t.byGoal.map((g) => ({ key: g.id, label: g.title, value: g.completed, max: gMax, text: num(g.completed), onClick: goals.some((x) => x.id === g.id) ? () => nav(`/goals/${g.id}`) : undefined }))} />}
       </ChartCard>
     </>

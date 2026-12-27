@@ -1,4 +1,4 @@
-import { BrowserWindow, screen, shell } from 'electron';
+import { BrowserWindow, nativeTheme, screen, shell } from 'electron';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { IPC, type WindowStateInfo } from '@shared/ipc';
@@ -116,10 +116,8 @@ export class WindowManager {
 
   private bg() {
     const theme = this.settings.get('theme');
-    const palette = this.settings.get('appearance')?.palette;
-    if (palette === 'celestial') return theme === 'dark' ? '#1C1B36' : '#F1ECFA';
-    if (palette === 'sunflower-daylight') return theme === 'dark' ? '#23251B' : '#FFFDF7';
-    return theme === 'dark' ? '#292121' : '#FEFAF4';
+    const dark = theme === 'system' ? nativeTheme.shouldUseDarkColors : theme === 'dark';
+    return dark ? '#0b1020' : '#f4f5fc'; // --bg in theme/global.css
   }
 
   createDashboard(show = true): BrowserWindow {

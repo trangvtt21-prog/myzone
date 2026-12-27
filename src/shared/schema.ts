@@ -4,12 +4,13 @@
 import { z } from 'zod';
 import { isValidTimeZone } from './logic/tz';
 
-export const SCHEMA_VERSION = 5;
+/** Myzone starts at 6: 1-5 are the formats of the engine it grew from, kept so an old backup can be imported by hand. */
+export const SCHEMA_VERSION = 6;
 
 export const PASTEL_COLORS = ['pink', 'lavender', 'blue', 'mint', 'cream', 'peach'] as const;
 export const PRIORITIES = ['low', 'medium', 'high'] as const;
-/** Theme Gallery palettes. 'classic' is the original pastel look. */
-export const THEME_PALETTES = ['classic', 'celestial', 'sunflower-daylight'] as const;
+/** Myzone has one design system with two modes: Cosmic Night (dark) and Celestial Daylight (light). */
+export const THEME_PALETTES = ['cosmic'] as const;
 
 const id = z.string().min(1).max(64);
 const text = (max: number) => z.string().max(max);
@@ -21,7 +22,7 @@ export const monthKeySchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Expec
 // v5. New values are only ever added in NEW optional fields: app versions before
 // v2.0 drop (and, when syncing, delete) items whose existing fields hold a value
 // they do not know, but they keep unknown fields untouched.
-export const GOAL_PERIODS = ['daily', 'weekly', 'monthly', 'quarterly', 'annual', 'custom'] as const;
+export const GOAL_PERIODS = ['daily', 'weekly', 'monthly', 'quarterly', 'annual', 'custom', 'short-term', 'long-term'] as const;
 export const MANUAL_STATUSES = ['not-started', 'on-track', 'behind', 'at-risk'] as const;
 /** Days (inclusive) when a goal or habit was paused or archived; no `to` = still paused. */
 export const pauseSchema = z.looseObject({ from: dateKeySchema, to: dateKeySchema.optional() });
@@ -88,6 +89,11 @@ export const goalSchema = z.looseObject({
   /** chosen by the user; always stored apart from the calculated status */
   manualStatus: z.looseObject({ status: z.enum(MANUAL_STATUSES), setAt: isoDateTime }).optional(),
   reflection: text(5000).optional(),
+  // v6
+  /** the larger goal this one belongs to (never a cycle, see actions.ts) */
+  parentId: id.optional(),
+  /** habits that support this goal without adding to its number (habitLinks do add) */
+  habitIds: z.array(id).max(50).optional(),
 });
 
 export const categorySchema = z.looseObject({
@@ -109,6 +115,21 @@ export const emailSourceSchema = z.looseObject({
   importedAt: isoDateTime,
 });
 
+/** v6: open tasks can be waiting to start, under way or blocked. `completed` alone says whether a task is done. */
+export const TASK_STATUSES = ['todo', 'in-progress', 'waiting'] as const;
+export const timeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Expected HH:mm');
+export const subtaskSchema = z.looseObject({ id, title: text(300).min(1), done: z.boolean() });
+/** How a task repeats. Each repeat is its own task, so history and rates count every one exactly once. */
+export const taskRepeatSchema = z.looseObject({
+  freq: z.enum(['daily', 'weekly', 'monthly', 'yearly']),
+  interval: z.number().int().min(1).max(99),
+  /** weekly: 0 (Sun) – 6 (Sat); defaults to the weekday of the first due date */
+  byWeekday: z.array(z.number().int().min(0).max(6)).min(1).max(7).optional(),
+  until: dateKeySchema.optional(),
+  /** first due date of the series, so "the 31st" stays the 31st after a short month */
+  anchor: dateKeySchema.optional(),
+});
+
 export const taskSchema = z.looseObject({
   id,
   title: text(300).min(1),
@@ -119,6 +140,16 @@ export const taskSchema = z.looseObject({
   goalId: id.optional(),
   milestoneId: id.optional(), // v2: task belongs to a milestone of goalId
   sourceEmail: emailSourceSchema.optional(), // v1.8
+  // v6
+  dueTime: timeSchema.optional(),
+  status: z.enum(TASK_STATUSES).optional(),
+  subtasks: z.array(subtaskSchema).max(100).optional(),
+  tags: z.array(z.string().trim().min(1).max(40)).max(50).optional(),
+  repeat: taskRepeatSchema.optional(),
+  /** id of the first task of a repeating series */
+  seriesId: id.optional(),
+  /** minutes before dueDate + dueTime (09:00 when there is no time) */
+  reminderMinutes: z.number().int().min(0).max(40320).optional(),
   completed: z.boolean(),
   completedAt: isoDateTime.optional(),
   order: z.number(),
@@ -129,6 +160,8 @@ export const taskSchema = z.looseObject({
 export const habitScheduleSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('daily') }),
   z.object({ type: z.literal('weekdays'), days: z.array(z.number().int().min(0).max(6)).min(1).max(7) }),
+  // v6: every `every` days, counted from the day `from`
+  z.object({ type: z.literal('interval'), every: z.number().int().min(2).max(365), from: dateKeySchema }),
 ]);
 
 export const habitSchema = z.looseObject({
@@ -138,6 +171,11 @@ export const habitSchema = z.looseObject({
   color,
   schedule: habitScheduleSchema,
   checkIns: z.array(dateKeySchema),
+  // v6
+  /** one of the goal categories */
+  categoryId: id.optional(),
+  /** daily reminder on scheduled days, HH:mm in the configured time zone */
+  reminderTime: timeSchema.optional(),
   archived: z.boolean(),
   createdAt: isoDateTime,
   // v5: which schedule applied from which day (oldest first), and paused / archived days
@@ -190,6 +228,27 @@ export const reviewSchema = z.looseObject({
   answers: z.record(z.string().max(40), text(5000)),
   createdAt: isoDateTime,
   updatedAt: isoDateTime,
+});
+
+// ---------- v6: stand-alone countdowns ----------
+export const COUNTDOWN_ART = ['galaxy', 'planet', 'moon', 'orbit', 'constellation'] as const;
+export const countdownSchema = z.looseObject({
+  id,
+  title: text(200).min(1),
+  note: text(2000).optional(),
+  emoji: text(16).optional(),
+  color,
+  /** progress runs from start to target */
+  start: isoDateTime,
+  target: isoDateTime,
+  art: z.enum(COUNTDOWN_ART),
+  /** a small picture the user chose, stored with the countdown (resized to at most ~300 KB) */
+  cover: z.string().max(420_000).regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/, 'Pictures only').optional(),
+  eventId: id.optional(),
+  pinned: z.boolean(),
+  createdAt: isoDateTime,
+  updatedAt: isoDateTime,
+  deletedAt: isoDateTime.optional(),
 });
 
 // ---------- v4: notes knowledge base + document library ----------
@@ -280,6 +339,8 @@ export const documentSchema = z.looseObject({
   lastVerifiedAt: isoDateTime.optional(),
   /** v1.5: the copy in the user's private cloud storage (only after explicit consent) */
   cloudFile: z.lazy(() => cloudFileSchema).optional(),
+  /** v6: goals or projects this file belongs to */
+  goalIds: z.array(id).max(50).optional(),
 });
 
 // ---------- v3: internal calendar ----------
@@ -417,6 +478,8 @@ export const appDataSchema = z.looseObject({
   goalProgress: z.array(goalProgressSchema),
   activityLog: z.array(activityLogSchema),
   reviews: z.array(reviewSchema),
+  // v6
+  countdowns: z.array(countdownSchema),
 });
 
 const windowStateSchema = z.object({
@@ -433,6 +496,9 @@ export const appearanceSchema = z.object({
   updatedAt: z.string().max(40).nullable(),
 });
 
+/** Home sections, in their default order. */
+export const DASHBOARD_SECTIONS = ['stats', 'next-goal', 'deadlines', 'tasks', 'habits', 'week'] as const;
+
 export const settingsSchema = z.object({
   theme: z.enum(['light', 'dark', 'system']),
   appearance: appearanceSchema,
@@ -443,9 +509,18 @@ export const settingsSchema = z.object({
   closeToTray: z.boolean(),
   showWidget: z.boolean(),
   weekStartsOn: z.union([z.literal(0), z.literal(1)]),
+  dashboard: z.object({
+    order: z.array(z.enum(DASHBOARD_SECTIONS)).max(20),
+    hidden: z.array(z.enum(DASHBOARD_SECTIONS)).max(20),
+  }),
+  sidebarCollapsed: z.boolean(),
+  /** 'system' follows the device's reduced-motion preference */
+  motion: z.enum(['system', 'full', 'reduced']),
+  displayName: text(60),
+  onboarded: z.boolean(),
   calendar: z.object({
     timeZone: timeZoneSchema,
-    defaultView: z.enum(['month', 'week', 'day']),
+    defaultView: z.enum(['month', 'week', 'day', 'agenda']),
     /** minutes before, applied to new events; null = no reminder */
     defaultReminderMinutes: z.number().int().min(0).max(40320).nullable(),
     remindersEnabled: z.boolean(),
@@ -532,6 +607,12 @@ export const actionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('habit/toggleCheckIn'), id, date: dateKeySchema, ...meta }),
   z.object({ type: z.literal('habit/delete'), id, ...meta }),
 
+  z.object({ type: z.literal('countdown/add'), countdown: countdownSchema, ...meta }),
+  z.object({ type: z.literal('countdown/update'), id, patch: patchOf(countdownSchema.omit({ id: true, createdAt: true, deletedAt: true }).shape), ...meta }),
+  z.object({ type: z.literal('countdown/delete'), id, ...meta }), // soft delete
+  z.object({ type: z.literal('countdown/restore'), id, ...meta }),
+  z.object({ type: z.literal('countdown/purge'), id, ...meta }),
+
   z.object({ type: z.literal('note/add'), note: noteSchema, ...meta }),
   z.object({ type: z.literal('note/update'), id, patch: patchOf(noteSchema.omit({ id: true, createdAt: true }).shape), ...meta }),
   z.object({ type: z.literal('note/delete'), id, ...meta }), // soft delete since v4
@@ -546,6 +627,7 @@ export const actionSchema = z.discriminatedUnion('type', [
 
   // Document library: renderer may only change tags and the sync request.
   z.object({ type: z.literal('document/setTags'), id, tags, ...meta }),
+  z.object({ type: z.literal('document/setGoals'), id, goalIds: z.array(id).max(50), ...meta }),
   /** Mark a file for future sync. `consent: true` records the user's explicit yes; nothing is uploaded. */
   z.object({ type: z.literal('document/requestSync'), id, consent: z.literal(true), ...meta }),
   z.object({ type: z.literal('document/cancelSync'), id, ...meta }),
@@ -590,6 +672,7 @@ export const actionSchema = z.discriminatedUnion('type', [
 export const settingKeySchema = z.enum([
   'theme', 'alwaysOnTopWidget', 'alwaysOnTopDashboard', 'launchAtStartup', 'startWith',
   'closeToTray', 'showWidget', 'weekStartsOn', 'widget', 'calendar', 'appearance',
+  'dashboard', 'sidebarCollapsed', 'motion', 'displayName', 'onboarded',
 ]);
 
 /** Actions that only the main process may apply (they describe files it manages). */

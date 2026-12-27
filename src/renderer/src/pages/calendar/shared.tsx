@@ -1,3 +1,4 @@
+import { CircleCheck, Flag, Repeat2, Square, SquareCheck, Target } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { PASTEL_COLORS } from '@shared/schema';
 import { instantToWall, offsetMinutes, formatOffset, parseWall, wallToInstant } from '@shared/logic/tz';
@@ -68,16 +69,18 @@ export function ItemChip({ it, tz, cats, compact, onOpen, draggable }: {
   it: CalItem; tz: string; cats: Map<string, EventCategory>; compact?: boolean; onOpen: (it: CalItem) => void; draggable?: boolean;
 }) {
   const cp = colorProps(itemColor(it, cats));
-  const icon = it.source === 'external' ? (it.external?.source_provider === 'google' ? 'G' : 'O') : it.source === 'task' ? (it.status === 'done' ? '☑️' : '⬜') : it.source === 'habit' ? (it.status === 'done' ? '✅' : '') : it.source === 'goal' ? '' : it.recurring ? '🔁' : '';
+  const icon = it.source === 'external' ? (it.external?.source_provider === 'google' ? 'G' : 'O') : null;
+  const Mark = it.source === 'task' ? (it.status === 'done' ? SquareCheck : Square) : it.source === 'habit' && it.status === 'done' ? CircleCheck : it.source === 'goal' ? Target : it.source === 'milestone' ? Flag : it.source === 'internal' && it.recurring ? Repeat2 : null;
   return (
     <button type="button" className={cx('cal-chip', cp.className, `src-${it.source}`, `st-${it.status}`, compact && 'compact')} style={cp.style}
       draggable={draggable} data-item-key={it.key}
       onDragStart={(e) => { e.dataTransfer.setData('text/x-cal-item', it.key); e.dataTransfer.effectAllowed = 'move'; }}
       onClick={(e) => { e.stopPropagation(); onOpen(it); }}
       title={`${it.title} · ${describeWhen(it, tz)}`}>
-      {icon && (it.source === 'external' ? <span className="cal-provider" aria-label={it.external?.source_provider === 'google' ? 'Google Calendar' : 'Outlook'}>{icon}</span> : <span aria-hidden="true">{icon} </span>)}
+      {icon && <span className="cal-provider" aria-label={it.external?.source_provider === 'google' ? 'Google Calendar' : 'Outlook'}>{icon}</span>}
+      {Mark && <Mark size={11} className="cal-mark" aria-hidden />}
       {!it.allDay && it.source !== 'goal' && <span className="cal-time">{formatTime(it.startMs!, tz)} </span>}
-      {it.source === 'goal' && <span className="cal-time">⏰ {formatTime(it.startMs!, tz)} </span>}
+      {it.source === 'goal' && <span className="cal-time">{formatTime(it.startMs!, tz)} </span>}
       <span className="cal-title">{it.title}</span>
     </button>
   );

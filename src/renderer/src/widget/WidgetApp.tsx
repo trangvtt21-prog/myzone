@@ -1,30 +1,25 @@
-import { CheckSquare, ChevronsDownUp, ChevronsUpDown, ExternalLink, Flame, Pin, Plus, Sprout, StickyNote, Target, X } from 'lucide-react';
+import { CheckSquare, ChevronsDownUp, ChevronsUpDown, ExternalLink, Flame, Pin, Plus, Repeat2, StickyNote, Target, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { FALLBACK_CATEGORY_ID } from '@shared/defaults';
-import { dateKey } from '@shared/logic/dates';
 import { activeGoals, countdown } from '@shared/logic/goals';
-import { currentStreak, isDoneOn, isDueOn, todayHabitSummary } from '@shared/logic/habits';
-import { nextOrder, todayTaskSummary, todayTasks } from '@shared/logic/tasks';
-import type { Goal, Settings } from '@shared/types';
+import { habitEligibleOn, habitStreaks } from '@shared/logic/growth';
+import { nextOrder, todaySummary } from '@shared/logic/tasks';
+import type { Goal, Habit, Settings } from '@shared/types';
 import { api } from '../api';
 import { Countdown } from '../components/Countdown';
 import { CheckButton, IconButton, ProgressBar, cx } from '../components/ui';
 import { newNote, newTask } from '../factories';
-import { useNow, useToday } from '../hooks/useNow';
+import { useGrowthCtx, useNow } from '../hooks/useNow';
 import { useAppStore, useData, useDispatch, useSettings } from '../store/useAppStore';
 import { sortNotes } from '../pages/NotesPage';
 import { noteSnippet, noteText } from '@shared/logic/notes';
-import { useActivePalette } from '../hooks/useTheme';
-import { carnationIconUrl } from '../illustrations/carnation';
-import { sunflowerIconUrl } from '../illustrations/sunflower';
-import appIconUrl from '../../../../resources/icon.png';
+import { logoUrl } from '../illustrations/cosmos';
 
-const useBrandIcon = () => ({ classic: carnationIconUrl, celestial: appIconUrl, 'sunflower-daylight': sunflowerIconUrl })[useActivePalette()];
+const dueHabits = (habits: Habit[], ctx: { today: string; tz: string }) => habits.filter((h) => !h.archived && habitEligibleOn(h, ctx.today, ctx));
 
 type Tab = Settings['widget']['tab'];
 
 export function WidgetApp() {
-  const iconUrl = useBrandIcon();
   const settings = useSettings();
   const setSetting = useAppStore((s) => s.setSetting);
   const tab = settings.widget.tab;
@@ -47,12 +42,12 @@ export function WidgetApp() {
   return (
     <div className="widget-shell">
       <div className="widget-header">
-        <div className="brand"><img src={iconUrl} alt="" width={16} height={16} style={{ borderRadius: 5 }} /> Myzone</div>
+        <div className="brand"><img src={logoUrl} alt="" width={16} height={16} style={{ borderRadius: 5 }} /> Myzone</div>
         {controls}
       </div>
       <div className="widget-tabs" role="tablist" aria-label="Widget sections">
         {([
-          ['today', 'Today', CheckSquare], ['goals', 'Goals', Target], ['habits', 'Habits', Sprout], ['notes', 'Notes', StickyNote],
+          ['today', 'Today', CheckSquare], ['goals', 'Goals', Target], ['habits', 'Habits', Repeat2], ['notes', 'Notes', StickyNote],
         ] as [Tab, string, typeof Target][]).map(([id, label, Icon]) => (
           <button key={id} type="button" role="tab" aria-selected={tab === id} className={cx(tab === id && 'active')} onClick={() => setWidget({ tab: id })}>
             <Icon size={13} /> {label}
@@ -70,22 +65,23 @@ export function WidgetApp() {
 }
 
 function MiniWidget({ controls }: { controls: React.ReactNode }) {
-  const iconUrl = useBrandIcon();
   const { goals, tasks, habits } = useData();
   const goal = activeGoals(goals).find((g) => g.pinnedToWidget) ?? activeGoals(goals)[0];
-  const t = todayTaskSummary(tasks);
-  const h = todayHabitSummary(habits);
+  const ctx = useGrowthCtx();
+  const t = todaySummary(tasks, ctx);
+  const due = dueHabits(habits, ctx);
+  const h = { due: due.length, done: due.filter((x) => x.checkIns.includes(ctx.today)).length };
   return (
     <div className="widget-shell">
       <div className="widget-header" style={{ paddingBottom: 0 }}>
-        <div className="brand"><img src={iconUrl} alt="" width={16} height={16} style={{ borderRadius: 5 }} /> {goal ? `${goal.emoji ?? '🎯'} ${goal.title}` : 'Myzone'}</div>
+        <div className="brand"><img src={logoUrl} alt="" width={16} height={16} style={{ borderRadius: 5 }} /> {goal ? `${goal.emoji ?? '🎯'} ${goal.title}` : 'Myzone'}</div>
         {controls}
       </div>
       <div className="widget-mini">
         {goal ? <Countdown goal={goal} size="compact" /> : <span className="muted">No active goals</span>}
         <div className="grow" />
-        <span className="chip tint-mint">✅ {t.done}/{t.total}</span>
-        <span className="chip tint-pink">🌱 {h.done}/{h.due}</span>
+        <span className="chip tint-cream"><CheckSquare size={12} aria-label="Tasks" /> {t.done}/{t.total}</span>
+        <span className="chip tint-mint"><Repeat2 size={12} aria-label="Habits" /> {h.done}/{h.due}</span>
       </div>
     </div>
   );
@@ -108,17 +104,16 @@ function TodayTab() {
   const { goals, tasks, habits, categories } = useData();
   const dispatch = useDispatch();
   const [title, setTitle] = useState('');
-  useToday();
-  const now = new Date();
+  const ctx = useGrowthCtx();
   const pinnedGoals = activeGoals(goals).filter((g) => g.pinnedToWidget).slice(0, 2);
-  const list = todayTasks(tasks);
-  const summary = todayTaskSummary(tasks);
-  const habitsDue = habits.filter((h) => !h.archived && isDueOn(h, now));
+  const summary = todaySummary(tasks, ctx);
+  const { list } = summary;
+  const habitsDue = dueHabits(habits, ctx);
 
   const add = () => {
     const t = title.trim();
     if (!t) return;
-    dispatch({ type: 'task/add', task: newTask({ title: t, categoryId: categories[0]?.id ?? FALLBACK_CATEGORY_ID, dueDate: dateKey(), order: nextOrder(tasks) }) });
+    dispatch({ type: 'task/add', task: newTask({ title: t, categoryId: categories[0]?.id ?? FALLBACK_CATEGORY_ID, dueDate: ctx.today, order: nextOrder(tasks) }) });
     setTitle('');
   };
 
@@ -127,7 +122,7 @@ function TodayTab() {
       {pinnedGoals.map((g) => <GoalMini key={g.id} goal={g} />)}
       <div className="w-card">
         <div className="w-section-title"><span>Today’s tasks</span><span>{summary.done}/{summary.total}</span></div>
-        {list.length === 0 && <p className="muted" style={{ fontSize: 13, padding: '6px 2px' }}>Nothing due today 🌿</p>}
+        {list.length === 0 && <p className="muted" style={{ fontSize: 13, padding: '6px 2px' }}>Nothing due today</p>}
         {list.map((t) => (
           <div key={t.id} className={cx('w-item', t.completed && 'done')}>
             <CheckButton checked={t.completed} label={`Toggle ${t.title}`} onChange={() => dispatch({ type: 'task/toggle', id: t.id })} />
@@ -145,9 +140,9 @@ function TodayTab() {
           <div className="w-section-title"><span>Habits</span></div>
           {habitsDue.map((h) => (
             <div key={h.id} className="w-item">
-              <CheckButton round checked={isDoneOn(h, now)} color={h.color} label={`Check in ${h.name}`} onChange={() => dispatch({ type: 'habit/toggleCheckIn', id: h.id, date: dateKey(now) })} />
+              <CheckButton round checked={h.checkIns.includes(ctx.today)} color={h.color} label={`Check in ${h.name}`} onChange={() => dispatch({ type: 'habit/toggleCheckIn', id: h.id, date: ctx.today })} />
               <span className="item-title grow truncate">{h.emoji} {h.name}</span>
-              <span className="streak" style={{ fontSize: 12 }}><Flame size={12} /> {currentStreak(h, now)}</span>
+              <span className="streak" style={{ fontSize: 12 }}><Flame size={12} /> {habitStreaks(h, ctx).current}</span>
             </div>
           ))}
         </div>
@@ -166,22 +161,22 @@ function GoalsTab() {
 function HabitsTab() {
   const { habits } = useData();
   const dispatch = useDispatch();
-  useToday();
-  const now = new Date();
+  const ctx = useGrowthCtx();
   const list = habits.filter((h) => !h.archived);
   if (!list.length) return <Empty text="No habits yet." route="/habits" label="Create a habit" />;
-  const s = todayHabitSummary(habits, now);
+  const due = dueHabits(habits, ctx);
+  const s = { due: due.length, done: due.filter((h) => h.checkIns.includes(ctx.today)).length };
   return (
     <div className="w-card">
       <div className="w-section-title"><span>Today</span><span>{s.done}/{s.due}</span></div>
       {list.map((h) => {
-        const due = isDueOn(h, now);
+        const scheduled = habitEligibleOn(h, ctx.today, ctx);
         return (
-          <div key={h.id} className="w-item" style={{ opacity: due ? 1 : 0.55 }}>
-            <CheckButton round checked={isDoneOn(h, now)} color={h.color} label={`Check in ${h.name}`} onChange={() => dispatch({ type: 'habit/toggleCheckIn', id: h.id, date: dateKey(now) })} />
+          <div key={h.id} className="w-item" style={{ opacity: scheduled ? 1 : 0.55 }}>
+            <CheckButton round checked={h.checkIns.includes(ctx.today)} color={h.color} label={`Check in ${h.name}`} onChange={() => dispatch({ type: 'habit/toggleCheckIn', id: h.id, date: ctx.today })} />
             <span className="item-title grow truncate">{h.emoji} {h.name}</span>
-            {!due && <span className="muted" style={{ fontSize: 11 }}>rest day</span>}
-            <span className="streak" style={{ fontSize: 12 }}><Flame size={12} /> {currentStreak(h, now)}</span>
+            {!scheduled && <span className="muted" style={{ fontSize: 11 }}>not today</span>}
+            <span className="streak" style={{ fontSize: 12 }}><Flame size={12} /> {habitStreaks(h, ctx).current}</span>
           </div>
         );
       })}
@@ -210,7 +205,7 @@ function NotesTab() {
       </form>
       {sortNotes(notes).slice(0, 8).map((n) => (
         <div key={n.id} className={cx('w-card', `tint-${n.color}`)} style={{ background: 'var(--tint-soft)', cursor: 'pointer' }} onClick={() => api.dashboard.open('/notes')} title="Open in dashboard">
-          <div className="item-title truncate">{n.pinned && '⭐ '}{n.title || 'Untitled'}</div>
+          <div className="item-title truncate">{n.pinned && <Pin size={11} aria-label="Pinned" />} {n.title || 'Untitled'}</div>
           {noteText(n).trim() && <div className="soft" style={{ fontSize: 12.5, whiteSpace: 'pre-wrap', maxHeight: 54, overflow: 'hidden' }}>{noteSnippet(n, 200)}</div>}
         </div>
       ))}

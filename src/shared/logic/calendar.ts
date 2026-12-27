@@ -1,7 +1,7 @@
 // Calendar engine: event validation, recurring-event expansion, linked items
 // (tasks, goal deadlines, milestones, habit schedules) and reminders.
 // Everything here is pure, so the main process and the UI share it.
-import type { AppData, CalendarEvent, ExternalEvent, Recurrence } from '../types';
+import type { AppData, CalendarEvent, ExternalEvent, Recurrence, Task } from '../types';
 import { dateKey } from './dates';
 import { scheduledOnDay } from './habits';
 import {
@@ -187,7 +187,7 @@ export function linkedItems(data: AppData, fromKey: string, toKey: string, tz: s
 
   for (const t of data.tasks) {
     if (!t.dueDate || !inRange(t.dueDate)) continue;
-    out.push({ key: `task:${t.id}`, source: 'task', refId: t.id, title: t.title, allDay: true, startKey: t.dueDate, endKey: t.dueDate, color: catColor.get(t.categoryId), status: t.completed ? 'done' : 'open', goalId: t.goalId });
+    out.push({ key: `task:${t.id}`, source: 'task', refId: t.id, title: t.title, ...taskTime(t, tz), startKey: t.dueDate, endKey: t.dueDate, color: catColor.get(t.categoryId), status: t.completed ? 'done' : 'open', goalId: t.goalId });
   }
   for (const g of data.goals) {
     if (g.deletedAt || g.status === 'archived') continue;
@@ -196,7 +196,7 @@ export function linkedItems(data: AppData, fromKey: string, toKey: string, tz: s
     if (inRange(k)) out.push({ key: `goal:${g.id}`, source: 'goal', refId: g.id, title: `${g.emoji ?? '🎯'} ${g.title}`, allDay: false, startMs: ms, endMs: ms, startKey: k, endKey: k, color: g.color, status: g.status === 'completed' ? 'done' : 'open', goalId: g.id });
     for (const m of g.milestones) {
       if (m.deletedAt || !m.dueDate || !inRange(m.dueDate)) continue;
-      out.push({ key: `milestone:${g.id}:${m.id}`, source: 'milestone', refId: m.id, title: `🪜 ${m.title}`, allDay: true, startKey: m.dueDate, endKey: m.dueDate, color: g.color, status: m.done ? 'done' : 'open', goalId: g.id });
+      out.push({ key: `milestone:${g.id}:${m.id}`, source: 'milestone', refId: m.id, title: m.title, allDay: true, startKey: m.dueDate, endKey: m.dueDate, color: g.color, status: m.done ? 'done' : 'open', goalId: g.id });
     }
   }
   for (const h of data.habits) {
@@ -210,6 +210,13 @@ export function linkedItems(data: AppData, fromKey: string, toKey: string, tz: s
     }
   }
   return out;
+}
+
+/** A task with a time sits on the time grid at that moment; one without a time is an all-day item. */
+function taskTime(t: Task, tz: string): Pick<CalItem, 'allDay' | 'startMs' | 'endMs'> {
+  if (!t.dueDate || !t.dueTime) return { allDay: true };
+  const ms = wallToInstant(parseWall(`${t.dueDate}T${t.dueTime}`), tz);
+  return { allDay: false, startMs: ms, endMs: ms };
 }
 
 /** Google / Outlook events (copies kept by calendar sync). */

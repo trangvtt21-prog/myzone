@@ -4,14 +4,14 @@ import { ArchiveRestore, Database, Download, FolderOpen, HardDrive, ShieldCheck,
 import { useEffect, useState } from 'react';
 import type { AppInfo, BackupInfo, DatabaseDetails, IntegrityReport, LibraryInfo } from '@shared/ipc';
 import { formatBytes } from '@shared/logic/filenames';
-import type { Settings, ThemePalette } from '@shared/types';
+import type { Settings } from '@shared/types';
 import { COMMON_TIME_ZONES, formatOffset, offsetMinutes } from '@shared/logic/tz';
 import { REMINDER_PRESETS } from './calendar/EventForm';
 import { api, isDesktop } from '../api';
 import { toast } from '../components/Toast';
 import { Button, Card, ConfirmDialog, Segmented, Switch } from '../components/ui';
 import { useAppStore, useData, useSettings } from '../store/useAppStore';
-import { useActivePalette, usePalettePreview } from '../hooks/useTheme';
+import { ThemeChoice } from '../components/shell/Onboarding';
 import { SyncCard } from './SyncCard';
 import { CalendarsCard } from './CalendarsCard';
 import { MailCard } from '../email/MailCard';
@@ -25,73 +25,6 @@ function Row({ label, desc, children }: { label: string; desc?: string; children
   );
 }
 
-const GALLERY: { id: ThemePalette; name: string; blurb: string; swatches: string[] }[] = [
-  { id: 'classic', name: 'Carnation Garden', blurb: 'The new look of Classic Pastel. A bright garden journal in morning light: warm white, fresh carnation pink and soft sage, with watercolor carnations.', swatches: ['#FEFAF4', '#FCDFDA', '#F6BDBA', '#F2A3A5', '#B9C49F', '#6F7F57'] },
-  { id: 'celestial', name: 'Dreamy Celestial', blurb: 'Lavender and periwinkle sky, baby blue, pastel pink, warm ivory and champagne gold, with clouds, stars and a sleepy cat.', swatches: ['#7775B5', '#9B8BD0', '#DCEBFA', '#F7DCEB', '#FFF9F1', '#E8C987'] },
-  { id: 'sunflower-daylight', name: 'Sunflower Daylight', blurb: 'Bloom at Your Own Pace. A bright sunflower garden on a sunny morning: ivory, light sage and fresh yellow, with vintage botanical drawings.', swatches: ['#DCE6D2', '#A9BE91', '#FFF5DE', '#F8D879', '#F2BF4B', '#554A3E'] },
-];
-
-/** Theme Gallery: preview a palette on the whole app, then apply it (saved and synced). */
-function ThemeGallery() {
-  const s = useSettings();
-  const set = useAppStore((st) => st.setSetting);
-  const { preview, setPreview } = usePalettePreview();
-  const active = useActivePalette();
-  const saved = s.appearance?.palette ?? 'classic';
-  useEffect(() => () => setPreview(null), [setPreview]); // leaving Settings ends a preview
-
-  const apply = async (id: ThemePalette) => {
-    setPreview(null);
-    if (id === saved) return;
-    await set('appearance', { palette: id, updatedAt: new Date().toISOString() });
-    toast(`${GALLERY.find((g) => g.id === id)?.name} applied ✨`);
-  };
-
-  return (
-    <div className="theme-gallery-wrap">
-      <div className="label" style={{ marginBottom: 2 }}>Theme Gallery</div>
-      <div className="desc muted" style={{ marginBottom: 10 }}>Preview a theme on the whole app, then apply it. Your choice syncs to your other devices when cloud sync is on.</div>
-      <div className="theme-gallery" role="list">
-        {GALLERY.map((g) => {
-          const isSaved = saved === g.id;
-          const isPreview = preview === g.id;
-          return (
-            <div key={g.id} role="listitem" className={['theme-card', active === g.id && 'on-screen', isSaved && 'saved'].filter(Boolean).join(' ')} data-testid={`theme-${g.id}`}>
-              <div className={`theme-thumb thumb-${g.id}`} aria-hidden="true">
-                <span className="thumb-side" /><span className="thumb-card" /><span className="thumb-card short" />
-              </div>
-              <div className="row-between" style={{ gap: 8 }}>
-                <div className="grow">
-                  <div className="label">{g.name}</div>
-                  <div className="desc">{g.blurb}</div>
-                </div>
-              </div>
-              <div className="theme-swatches" aria-hidden="true">{g.swatches.map((c) => <span key={c} style={{ background: c }} />)}</div>
-              <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
-                {isSaved ? (
-                  <span className="chip chip-ok">✓ In use</span>
-                ) : (
-                  <>
-                    <Button size="sm" variant="outline" onClick={() => setPreview(isPreview ? null : g.id)} aria-pressed={isPreview}>{isPreview ? 'End preview' : 'Preview'}</Button>
-                    <Button size="sm" onClick={() => apply(g.id)}>Apply</Button>
-                  </>
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      {preview && preview !== saved && (
-        <div className="theme-preview-bar" role="status">
-          Previewing {GALLERY.find((g) => g.id === preview)?.name}. Nothing is saved yet.
-          <Button size="sm" onClick={() => apply(preview)}>Apply</Button>
-          <Button size="sm" variant="ghost" onClick={() => setPreview(null)}>Cancel</Button>
-        </div>
-      )}
-    </div>
-  );
-}
-
 export function SettingsPage() {
   const s = useSettings();
   const set = useAppStore((st) => st.setSetting);
@@ -101,28 +34,31 @@ export function SettingsPage() {
 
   const doExport = async () => {
     const r = await api.backup.exportData();
-    if (r.ok) toast('Backup saved 💾');
+    if (r.ok) toast('Backup saved');
     else if (r.error) toast(r.error);
   };
   const doImport = async () => {
     setConfirmImport(false);
     const r = await api.backup.importData();
-    if (r.ok) toast('Backup restored ✨');
+    if (r.ok) toast('Backup restored');
     else if (r.error) toast(r.error);
   };
 
   return (
     <div className="page" style={{ maxWidth: 820 }}>
-      <div className="page-header"><div><h1>Settings <Emo e="⚙️" /></h1><p>Make it yours.</p></div></div>
+      <div className="page-header"><div><h1>Settings <Emo /></h1><p>Appearance, backups, sync and connections.</p></div></div>
 
       <div className="stack" style={{ gap: 18 }}>
         <Card>
-          <h2 style={{ marginBottom: 6 }}><Emo e="🎨" icon={IcPalette} tone="lavender" />{' '}Appearance</h2>
-          <ThemeGallery />
-          <Row label="Mode" desc="Light, dark, or follow your device.">
-            <Segmented label="Theme" value={s.theme} onChange={(v) => set('theme', v)} options={[
-              { value: 'light', label: '☀️ Light' }, { value: 'dark', label: '🌙 Dark' }, { value: 'system', label: '💻 System' },
+          <h2 style={{ marginBottom: 6 }}><Emo icon={IcPalette} tone="lavender" />{' '}Appearance</h2>
+          <ThemeChoice />
+          <Row label="Movement" desc="Slow orbits and soft transitions. Reduced keeps everything still.">
+            <Segmented label="Movement" value={s.motion} onChange={(v) => set('motion', v)} options={[
+              { value: 'system', label: 'Match device' }, { value: 'full', label: 'On' }, { value: 'reduced', label: 'Reduced' },
             ]} />
+          </Row>
+          <Row label="Your name" desc="Used in the greeting on Home. It stays on this device.">
+            <input className="input" style={{ width: 220 }} aria-label="Your name" maxLength={60} defaultValue={s.displayName} onBlur={(e) => { if (e.target.value.trim() !== s.displayName) set('displayName', e.target.value.trim()); }} />
           </Row>
           <Row label="Week starts on">
             <Segmented label="Week start" value={String(s.weekStartsOn) as '0' | '1'} onChange={(v) => set('weekStartsOn', Number(v) as 0 | 1)} options={[
@@ -132,7 +68,7 @@ export function SettingsPage() {
         </Card>
 
         <Card>
-          <h2 style={{ marginBottom: 6 }}><Emo e="🪟" icon={IcPanelTop} tone="blue" />{' '}Floating widget</h2>
+          <h2 style={{ marginBottom: 6 }}><Emo icon={IcPanelTop} tone="blue" />{' '}Floating widget</h2>
           <Row label="Show floating widget" desc="A small window with today’s tasks, habits and countdowns. Shortcut: Ctrl+Shift+W">
             <Switch label="Show widget" checked={s.showWidget} onChange={(v) => set('showWidget', v)} />
           </Row>
@@ -149,7 +85,7 @@ export function SettingsPage() {
         </Card>
 
         <Card>
-          <h2 style={{ marginBottom: 6 }}><Emo e="🚀" icon={IcRocket} tone="peach" />{' '}Startup & closing</h2>
+          <h2 style={{ marginBottom: 6 }}><Emo icon={IcRocket} tone="peach" />{' '}Startup & closing</h2>
           <Row label="Launch when Windows starts" desc={isDesktop ? 'Works in the installed app.' : 'Available in the desktop app.'}>
             <Switch label="Launch at startup" checked={s.launchAtStartup} onChange={(v) => set('launchAtStartup', v)} />
           </Row>
@@ -164,7 +100,7 @@ export function SettingsPage() {
         </Card>
 
         <Card>
-          <h2 style={{ marginBottom: 6 }}><Emo e="💾" icon={IcHardDrive} tone="mint" />{' '}Your data</h2>
+          <h2 style={{ marginBottom: 6 }}><Emo icon={IcHardDrive} tone="mint" />{' '}Your data</h2>
           <p className="muted" style={{ marginBottom: 10 }}>Everything is stored on this computer. Cloud sync is optional and off unless you turn it on below.</p>
           <Row label="Export backup" desc="Save all goals, tasks, habits and notes to a .json file.">
             <Button variant="outline" onClick={doExport} disabled={!isDesktop}><Download size={15} /> Export</Button>
@@ -189,7 +125,7 @@ export function SettingsPage() {
 
         <BackupsCard />
 
-        <p className="muted" style={{ textAlign: 'center', fontSize: 13 }}>Myzone {info?.version} · made with 💖</p>
+        <p className="muted" style={{ textAlign: 'center', fontSize: 13 }}>Myzone {info?.version}</p>
       </div>
 
       <ConfirmDialog open={confirmImport} title="Import a backup?" message="Your current data will be replaced by the backup. Export a backup first if you want to keep it." confirmLabel="Choose file"
@@ -226,7 +162,7 @@ function BackupsCard() {
 
   return (
     <Card>
-      <h2 style={{ marginBottom: 6 }}><Emo e="🗂️" icon={IcArchiveRestore} tone="gold" />{' '}Backups & rollback</h2>
+      <h2 style={{ marginBottom: 6 }}><Emo icon={IcArchiveRestore} tone="gold" />{' '}Backups & rollback</h2>
       <p className="muted" style={{ marginBottom: 10 }}>
         Right now: {live(data.goals)} goals in {live(data.goalCategories)} categories, {data.tasks.length} tasks, {data.habits.length} habits, {live(data.notes)} notes, {live(data.documents)} library files (data version {data.schemaVersion}).
       </p>
@@ -277,14 +213,14 @@ function CalendarSettingsCard() {
   const zones = [...new Set([c.timeZone, ...COMMON_TIME_ZONES, ...all])];
   return (
     <Card>
-      <h2 style={{ marginBottom: 6 }}><Emo e="📅" icon={IcCalendarDays} tone="blue" />{' '}Calendar</h2>
+      <h2 style={{ marginBottom: 6 }}><Emo icon={IcCalendarDays} tone="blue" />{' '}Calendar</h2>
       <Row label="Time zone" desc="The calendar shows every event in this zone. Each event also keeps its own zone.">
         <select className="select" style={{ width: 260 }} aria-label="Calendar time zone" value={c.timeZone} onChange={(e) => update({ timeZone: e.target.value })}>
           {zones.map((z) => <option key={z} value={z}>{z.replace(/_/g, ' ')} ({formatOffset(offsetMinutes(Date.now(), z))})</option>)}
         </select>
       </Row>
       <Row label="Opens in" desc="The view the calendar starts with.">
-        <Segmented label="Default calendar view" value={c.defaultView} onChange={(v) => update({ defaultView: v })} options={[{ value: 'month', label: 'Month' }, { value: 'week', label: 'Week' }, { value: 'day', label: 'Day' }]} />
+        <Segmented label="Default calendar view" value={c.defaultView} onChange={(v) => update({ defaultView: v })} options={[{ value: 'month', label: 'Month' }, { value: 'week', label: 'Week' }, { value: 'day', label: 'Day' }, { value: 'agenda', label: 'Agenda' }]} />
       </Row>
       <Row label="Default reminder" desc="Added to new events. You can change it per event.">
         <select className="select" style={{ width: 200 }} aria-label="Default reminder" value={c.defaultReminderMinutes ?? ''} onChange={(e) => update({ defaultReminderMinutes: e.target.value === '' ? null : Number(e.target.value) })}>
@@ -292,7 +228,7 @@ function CalendarSettingsCard() {
           {REMINDER_PRESETS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
         </select>
       </Row>
-      <Row label="Reminder notifications" desc="Show a Windows notification when a reminder is due (the app must be running, e.g. in the tray).">
+      <Row label="Reminder notifications" desc="For events, tasks and habits. Windows shows a notification while the app is running, also from the tray. The phone app shows them while it is open.">
         <Switch checked={c.remindersEnabled} onChange={(v) => update({ remindersEnabled: v })} label="Reminder notifications" />
       </Row>
     </Card>
@@ -331,7 +267,7 @@ function LibrarySettingsCard() {
 
   return (
     <Card>
-      <h2 style={{ marginBottom: 6 }}><Emo e="📚" icon={IcLibraryBig} tone="lavender" />{' '}Notes & document library</h2>
+      <h2 style={{ marginBottom: 6 }}><Emo icon={IcLibraryBig} tone="lavender" />{' '}Notes & document library</h2>
       <Row label="Library folder" desc={info ? `${info.backend === 'filesystem' ? info.root : 'Stored in this browser'} · ${files} file${files === 1 ? '' : 's'}` : '…'}>
         <Button variant="outline" onClick={choose} disabled={!isDesktop || busy}><HardDrive size={15} /> Change…</Button>
       </Row>
@@ -368,7 +304,7 @@ function DatabaseCard() {
   const check = () => run(async () => {
     const r = await api.database.check();
     setReport(r);
-    toast(r.ok ? `Database check passed${r.warnings.length ? ` with ${r.warnings.length} note(s)` : ''} ✅` : `Database check found ${r.errors.length} problem(s)`, { duration: 7000 });
+    toast(r.ok ? `Database check passed${r.warnings.length ? ` with ${r.warnings.length} note(s)` : ''}` : `Database check found ${r.errors.length} problem(s)`, { duration: 7000 });
   });
   const backup = () => run(async () => {
     const r = await api.database.backup();
@@ -411,7 +347,7 @@ function DatabaseCard() {
       </Row>
       {report && (
         <div className="db-report" data-testid="db-report" style={{ margin: '0 0 12px', fontSize: 13 }}>
-          <div className={report.ok ? 'muted' : ''} style={{ fontWeight: 600 }}>{report.ok ? '✅ No problems found' : `⚠️ ${report.errors.length} problem(s)`}{report.warnings.length ? ` · ${report.warnings.length} note(s)` : ''}</div>
+          <div className={report.ok ? 'muted' : ''} style={{ fontWeight: 600 }}>{report.ok ? 'No problems found' : `${report.errors.length} problem(s)`}{report.warnings.length ? ` · ${report.warnings.length} note(s)` : ''}</div>
           {[...report.errors, ...report.warnings].slice(0, 8).map((m, i) => <div key={i} className="desc">• {m}</div>)}
           {report.errors.length + report.warnings.length > 8 && <div className="desc">…and {report.errors.length + report.warnings.length - 8} more</div>}
         </div>

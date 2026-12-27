@@ -19,8 +19,10 @@ const event = {
   recurrence: { freq: 'daily' as const, interval: 1, count: 3 },
 };
 
-function make(enabled = true) {
-  const data = { snapshot: () => ({ data: { events: [event] } }) };
+const task = { id: 't1', title: 'Send the invoice', categoryId: 'cat-work', priority: 'medium' as const, completed: false, order: 0, dueDate: '2026-12-15', dueTime: '15:30', reminderMinutes: 30, createdAt: at, updatedAt: at };
+
+function make(enabled = true, tasks: unknown[] = []) {
+  const data = { snapshot: () => ({ data: { events: [event], tasks, habits: [] } }) };
   const settings = { get: () => ({ remindersEnabled: enabled, timeZone: 'Asia/Ho_Chi_Minh' }) };
   const windows = { showDashboard: vi.fn() };
   return new ReminderService(data as never, settings as never, windows as never);
@@ -52,5 +54,16 @@ describe('ReminderService', () => {
     (off as unknown as { lastCheck: number }).lastCheck = Date.parse('2026-12-15T01:49:00.000Z');
     off.check(Date.parse('2026-12-15T01:51:00.000Z'));
     expect(shown.filter((s) => s.title.includes('Standup')).length).toBeLessThanOrEqual(0);
+  });
+  it('reminds about a task with a time once, and stays quiet when it is done', () => {
+    shown.length = 0;
+    const fire = Date.parse('2026-12-15T08:00:00.000Z'); // 15:00 in Ho Chi Minh City
+    for (const t of [task, { ...task, completed: true }]) {
+      const svc = make(true, [t]);
+      (svc as unknown as { lastCheck: number }).lastCheck = fire - 60_000;
+      svc.check(fire + 1000);
+      svc.check(fire + 2000);
+    }
+    expect(shown).toEqual([{ title: 'Send the invoice', body: 'Task · In 30 min, due 15:30', silent: false }]);
   });
 });

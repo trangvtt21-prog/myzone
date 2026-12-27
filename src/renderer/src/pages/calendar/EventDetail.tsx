@@ -1,4 +1,4 @@
-import { CalendarDays, ExternalLink, MapPin, Pencil, Trash2 } from 'lucide-react';
+import { Bell, CalendarDays, ExternalLink, MapPin, Paperclip, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { CalItem } from '@shared/logic/calendar';
@@ -57,19 +57,19 @@ export function EventDetailModal({ item, tz, onClose, onEdit }: { item: CalItem;
           {item.external && item.external.status && item.external.status !== 'confirmed' && <span className={cx('chip', `st-${item.external.status}`)}>{item.external.status}</span>}
           {cat && <span className={cx('chip', colorProps(cat.color).className)} style={colorProps(cat.color).style}>{cat.icon} {cat.name}</span>}
           {e && <span className={cx('chip', `st-${e.status}`)}>{e.status}</span>}
-          {item.recurring && <span className="chip">🔁 repeats {e?.recurrence?.interval && e.recurrence.interval > 1 ? `every ${e.recurrence.interval} ` : ''}{e?.recurrence?.freq}</span>}
+          {item.recurring && <span className="chip">Repeats {e?.recurrence?.interval && e.recurrence.interval > 1 ? `every ${e.recurrence.interval} ` : ''}{e?.recurrence?.freq}</span>}
         </div>
         <div><CalendarDays size={14} style={{ verticalAlign: -2 }} /> {describeWhen(item, tz)}</div>
-        {inZone && <div className="muted" style={{ fontSize: 13 }}>🌐 {inZone}</div>}
+        {inZone && <div className="muted" style={{ fontSize: 13 }}>{inZone}</div>}
         {e?.location && <div><MapPin size={14} style={{ verticalAlign: -2 }} /> {e.location}</div>}
-        {e && e.reminders.length > 0 && <div className="muted" style={{ fontSize: 13 }}>🔔 {e.reminders.map((r) => reminderLabel(r.minutesBefore)).join(', ')}</div>}
+        {e && e.reminders.length > 0 && <div className="muted" style={{ fontSize: 13 }}><Bell size={13} aria-hidden /> {e.reminders.map((r) => reminderLabel(r.minutesBefore)).join(', ')}</div>}
         {e?.notes && <div className="event-notes">{e.notes}</div>}
         {e && e.documents.length > 0 && (
           <div>
             <div className="field-label">Related documents</div>
             {e.documents.map((d) => (
               <div key={d.id} className="row">
-                📎 {d.url
+                <Paperclip size={13} aria-hidden /> {d.url
                   ? <button type="button" className="link-button" onClick={() => api.app.openDocument(d.url!).then((r) => { if (!r.ok) toast(r.error ?? 'Could not open'); })}>{d.title} <ExternalLink size={12} /></button>
                   : <span>{d.title}</span>}
                 {d.note && <span className="muted"> · {d.note}</span>}
@@ -86,7 +86,7 @@ export function EventDetailModal({ item, tz, onClose, onEdit }: { item: CalItem;
           </div>
         )}
         {item.source === 'task' && !task && <p className="muted">This task no longer exists.</p>}
-        {goal && <Link to={`/goals/${goal.id}`} className="btn btn-soft btn-sm" onClick={onClose}>🎯 Open goal “{goal.title}”</Link>}
+        {goal && <Link to={`/goals/${goal.id}`} className="btn btn-soft btn-sm" onClick={onClose}>Open goal “{goal.title}”</Link>}
         {habit && (
           <div className="list-item compact">
             <CheckButton checked={habit.checkIns.includes(item.startKey)} onChange={() => dispatch({ type: 'habit/toggleCheckIn', id: habit.id, date: item.startKey })} label={`Check in ${habit.name} for ${item.startKey}`} />

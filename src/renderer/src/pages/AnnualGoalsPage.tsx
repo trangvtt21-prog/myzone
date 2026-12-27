@@ -11,7 +11,7 @@ import { Emo } from '../components/Emo';
 import { GoalsNav, QuickProgress, StatusBadge, YearPicker } from '../components/goals/GoalBits';
 import { Button, Card, EmptyState, ProgressBar, ProgressRing } from '../components/ui';
 import { useGrowthCtx } from '../hooks/useNow';
-import { CloudStarArt } from '../illustrations';
+import { GoalsArt } from '../illustrations/cosmos';
 import { dayName, monthName, num, percent, plural, withUnit } from '../lib/fmt';
 import { useData } from '../store/useAppStore';
 import { CategoryChip, GoalFormModal, PERIOD_LABEL, useGoalCategories, type GoalDefaults } from './GoalsPage';
@@ -66,7 +66,7 @@ export function AnnualGoalsPage() {
   return (
     <div className="page">
       <div className="page-header">
-        <div><h1>My {year} Goals <Emo e="🌻" /></h1><p>A year of little progress.</p></div>
+        <div><h1>My {year} Goals <Emo /></h1><p>One year, one orbit around the sun.</p></div>
         <div className="row wrap">
           <YearPicker value={year} onChange={(y) => setParams({ y: String(y) })} />
           <Button onClick={() => setForm({ goal: null, defaults: { period: 'annual', year } })}><Plus size={16} /> New annual goal</Button>
@@ -86,13 +86,13 @@ export function AnnualGoalsPage() {
         </div>
         <div className="grid grid-2" style={{ marginBottom: 18 }}>
           <Card>
-            <div className="card-title"><h2><Emo e="🌼" icon={CircleCheck} tone="gold" />{' '}Completion by category</h2></div>
+            <div className="card-title"><h2><Emo icon={CircleCheck} tone="gold" />{' '}Completion by category</h2></div>
             <ul className="cat-progress">
               {byCat.map((c) => <li key={c.id}><CategoryChip category={c.category} /><div className="grow"><ProgressBar value={(c.done / c.total) * 100} color={c.category?.color} small /></div><strong>{c.done} of {c.total}</strong></li>)}
             </ul>
           </Card>
           <Card>
-            <div className="card-title"><h2><Emo e="📅" icon={CalendarClock} tone="peach" />{' '}Upcoming deadlines</h2></div>
+            <div className="card-title"><h2><Emo icon={CalendarClock} tone="peach" />{' '}Upcoming deadlines</h2></div>
             {upcoming.length === 0 ? <p className="muted">No open deadlines left in {year}.</p> : (
               <ul className="history-list">{upcoming.map((d) => <li key={d.key}><span className="hist-day">{dayName(d.day, { month: 'short', day: 'numeric' })}</span><Link to={`/goals/${d.id}`} className="grow truncate goal-link"><strong>{d.title}</strong></Link><span className="muted">{d.kind} · {plural(daysBetweenKeys(ctx.today, d.day), 'day')}</span></li>)}</ul>
             )}
@@ -110,9 +110,9 @@ export function AnnualGoalsPage() {
       )}
 
       {annual.length === 0 && period === 'annual' ? (
-        <Card><EmptyState art={<CloudStarArt />} title={`Plant your first goal for ${year}`} text="Choose something you would love to look back on at the end of the year. You can give each month its own small target."
+        <Card><EmptyState art={<GoalsArt />} title={`Plant your first goal for ${year}`} text="Choose something you would love to look back on at the end of the year. You can give each month its own small target."
           action={<Button onClick={() => setForm({ goal: null, defaults: { period: 'annual', year } })}><Plus size={16} /> New annual goal</Button>} /></Card>
-      ) : list.length === 0 ? <Card><EmptyState compact art={<CloudStarArt />} title="No goals match" text="Try another filter." /></Card> : (
+      ) : list.length === 0 ? <Card><EmptyState compact art={<GoalsArt />} title="No goals match" text="Try another filter." /></Card> : (
         <div className="grid grid-auto annual-grid">{list.map((r) => <AnnualCard key={r.goal.id} row={r} asOf={asOf.today} />)}</div>
       )}
       {noPeriod.length > 0 && period === 'annual' && (

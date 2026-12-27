@@ -71,11 +71,11 @@ describe('SqliteStore', () => {
   it('applies versioned migrations once, records checksums, and refuses newer databases', () => {
     const file = path.join(dir, 'a.db');
     const s = new SqliteStore(file);
-    expect(s.schemaVersion()).toBe(3);
-    expect(s.appliedMigrations().map((m) => m.name)).toEqual(['initial schema', 'sync bookkeeping', 'progress history, deleted-item history, reviews']);
+    expect(s.schemaVersion()).toBe(4);
+    expect(s.appliedMigrations().map((m) => m.name)).toEqual(['initial schema', 'sync bookkeeping', 'progress history, deleted-item history, reviews', 'countdowns']);
     s.close();
     const s2 = new SqliteStore(file); // re-open: nothing re-applied
-    expect(s2.appliedMigrations()).toHaveLength(3);
+    expect(s2.appliedMigrations()).toHaveLength(4);
     s2.db.exec("INSERT INTO schema_migrations (id, name, checksum, applied_at) VALUES (99, 'future', 'x', 'now')");
     s2.close();
     expect(() => new SqliteStore(file)).toThrow(/newer version/);
@@ -338,7 +338,7 @@ describe('DataService with the database', () => {
     const backups = fs.readdirSync(path.join(dir, 'backups'));
     const pre = backups.find((f) => f.includes('pre-migration.v1'))!;
     expect(fs.readFileSync(path.join(dir, 'backups', pre), 'utf8')).toBe(original);
-    expect(backups.some((f) => f.includes('pre-database.v5'))).toBe(true);
+    expect(backups.some((f) => f.includes('pre-database.v6'))).toBe(true);
     expect(collectionCounts(ds.database!.load())).toEqual(collectionCounts(migrateAndValidate(JSON.parse(original), at).data));
     ds.dispose();
   });
@@ -350,7 +350,7 @@ describe('Settings database tools', () => {
     const ds = new DataService(dir);
     const details = tools.databaseDetails(ds);
     expect(details.info.active).toBe(true);
-    expect(details.migrations.map((m) => m.id)).toEqual([1, 2, 3]);
+    expect(details.migrations.map((m) => m.id)).toEqual([1, 2, 3, 4]);
     expect(details.counts.goals.total).toBe(20);
     expect(details.sizeBytes).toBeGreaterThan(0);
     expect(tools.checkDatabase(ds, null).ok).toBe(true);

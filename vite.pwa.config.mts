@@ -11,6 +11,7 @@ import { readFileSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { themeBoot } from './build/theme-boot.mjs';
 
 const pkg = JSON.parse(readFileSync(resolve(import.meta.dirname, 'package.json'), 'utf8')) as { version: string };
 const extraConnect = (process.env.PWA_CONNECT_EXTRA ?? '').trim();
@@ -32,8 +33,8 @@ const policy = [
   "form-action 'none'",
 ].join('; ');
 
-const THEME = '#f7b8cc';
-const BACKGROUND = '#fff8f1';
+const THEME = '#0b1020';
+const BACKGROUND = '#0b1020';
 
 const mobileHead: Plugin = {
   name: 'pwa-head',
@@ -44,7 +45,7 @@ const mobileHead: Plugin = {
       .replace('<head>', `<head>
     <meta http-equiv="Content-Security-Policy" content="${policy}" />
     <meta name="theme-color" content="${THEME}" />
-    <meta name="description" content="Goals, tasks, habits, notes and calendar - cute, calm and offline-first." />
+    <meta name="description" content="Your universe. Your goals. Your progress. Goals, tasks, habits, notes and calendar, offline-first." />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Myzone" />
@@ -64,6 +65,7 @@ export default defineConfig({
   build: { outDir: resolve(import.meta.dirname, 'dist-pwa'), emptyOutDir: true, sourcemap: false, chunkSizeWarningLimit: 2000 },
   plugins: [
     react(),
+    themeBoot(),
     mobileHead,
     VitePWA({
       registerType: 'autoUpdate',
@@ -73,7 +75,7 @@ export default defineConfig({
         id: './',
         name: 'Myzone',
         short_name: 'Myzone',
-        description: 'Goals, tasks, habits, notes and calendar - cute, calm and offline-first.',
+        description: 'Your universe. Your goals. Your progress. Goals, tasks, habits, notes and calendar, offline-first.',
         start_url: './#/',
         scope: './',
         display: 'standalone',

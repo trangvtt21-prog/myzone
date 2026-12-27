@@ -1,8 +1,9 @@
 import { Emo } from '../components/Emo';
-import { Archive, ArchiveRestore, ArrowDown, ArrowUp, CheckCircle2, FolderCog, Pencil, Plus, RotateCcw, Search, Trash2, Undo2 } from 'lucide-react';
+import { Archive, ArchiveRestore, ArrowDown, ArrowUp, CheckCircle2, Flag, FolderCog, GitBranch, Pencil, Plus, RotateCcw, Search, Trash2, Undo2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { addDays, formatDay, fromLocalInputValue, toLocalInputValue } from '@shared/logic/dates';
+import { formatDay } from '@shared/logic/dates';
+import { addDaysKey, fromWallInput, toWallInput, weekdayOfKey } from '@shared/logic/tz';
 import { countdown, filterGoals, sortGoals, type GoalFilter, type GoalSort } from '@shared/logic/goals';
 import { goalStanding, isNumberGoal, monthsBetween } from '@shared/logic/growth';
 import { GOAL_PERIODS, PRIORITIES } from '@shared/schema';
@@ -15,10 +16,12 @@ import {
 } from '../components/ui';
 import { GoalsNav, QuickProgress, StatusBadge } from '../components/goals/GoalBits';
 import { HabitLinks, parseNum, PlanEditor, planDraft, readPlan, type LinkDraft } from '../components/goals/GoalPlanFields';
+import { useParentChoices } from '../components/goals/GoalFamily';
 import { newGoal, newGoalCategory, newMilestone } from '../factories';
 import { useGrowthCtx, useNow } from '../hooks/useNow';
+import { useOpenParam } from '../hooks/useOpenParam';
 import { withUnit } from '../lib/fmt';
-import { CloudStarArt } from '../illustrations';
+import { GoalsArt } from '../illustrations/cosmos';
 import { useData, useDispatch } from '../store/useAppStore';
 
 type StatusFilter = Goal['status'] | 'all';
@@ -33,8 +36,8 @@ export function useGoalCategories() {
 }
 
 export function CategoryChip({ category }: { category?: GoalCategory }) {
-  if (!category || category.deletedAt) return <span className="chip">📁 Uncategorized</span>;
-  return <span className={cx('chip', tint(category.color))}>{category.icon ?? '📁'} {category.name}</span>;
+  if (!category || category.deletedAt) return <span className="chip">Uncategorized</span>;
+  return <span className={cx('chip', tint(category.color))}>{category.icon} {category.name}</span>;
 }
 
 /** Undo-able goal delete used by the list and the detail page. */
@@ -61,10 +64,12 @@ export function GoalsPage() {
   const [deleting, setDeleting] = useState<Goal | null>(null);
   const [managing, setManaging] = useState(false);
   const [showBin, setShowBin] = useState(false);
+  const [period, setPeriod] = useState<GoalPeriod | 'all'>('all');
+  useOpenParam('new', () => setEditing('new'));
 
   const filter: GoalFilter = { status, categoryId, priority, search };
   const progressOf = (g: Goal) => countdown(g, now, tasks).progress;
-  const list = sortGoals(filterGoals(goals, filter, cats.liveIds), sort, progressOf);
+  const list = sortGoals(filterGoals(goals, filter, cats.liveIds).filter((g) => period === 'all' || g.period === period), sort, progressOf);
   const uncategorized = filterGoals(goals, { ...filter, categoryId: 'uncategorized' }, cats.liveIds);
   const countIn = (id: string) => filterGoals(goals, { status, categoryId: id }, cats.liveIds).length;
 
@@ -94,8 +99,8 @@ export function GoalsPage() {
     <div className="page">
       <div className="page-header">
         <div>
-          <h1>Goals <Emo e="🎯" /></h1>
-          <p>Category → goal → milestone → task. Progress fills in as you tick things off.</p>
+          <h1>Goals <Emo /></h1>
+          <p>Big ones, small ones, and the steps between them.</p>
         </div>
         <div className="row wrap">
           <Button variant="ghost" onClick={() => setManaging(true)}><FolderCog size={16} /> Categories</Button>
@@ -116,7 +121,7 @@ export function GoalsPage() {
         ))}
         {(uncategorized.length > 0 || categoryId === 'uncategorized') && (
           <button type="button" role="tab" aria-selected={categoryId === 'uncategorized'} className={cx('cat-tab', categoryId === 'uncategorized' && 'active')} onClick={() => setCategoryId('uncategorized')}>
-            📁 Uncategorized <span className="count">{filterGoals(goals, { status, categoryId: 'uncategorized' }, cats.liveIds).length}</span>
+            Uncategorized <span className="count">{filterGoals(goals, { status, categoryId: 'uncategorized' }, cats.liveIds).length}</span>
           </button>
         )}
       </div>
@@ -133,6 +138,10 @@ export function GoalsPage() {
           <option value="all">Any priority</option>
           {PRIORITIES.map((p) => <option key={p} value={p}>{cap(p)} priority</option>)}
         </select>
+        <select className="select" aria-label="Period filter" value={period} onChange={(e) => setPeriod(e.target.value as GoalPeriod | 'all')}>
+          <option value="all">Any period</option>
+          {GOAL_PERIODS.map((p) => <option key={p} value={p}>{PERIOD_LABEL[p]}</option>)}
+        </select>
         <select className="select" aria-label="Sort goals" value={sort} onChange={(e) => setSort(e.target.value as GoalSort)}>
           <option value="deadline">Sort: deadline</option>
           <option value="progress">Sort: progress</option>
@@ -145,8 +154,8 @@ export function GoalsPage() {
 
       {list.length === 0 ? (
         <Card>
-          <EmptyState art={<CloudStarArt />} title={search || priority !== 'all' ? 'No goals match' : status === 'active' ? 'No goals here yet' : `No ${status} goals`}
-            text={search || priority !== 'all' ? 'Try another search or filter.' : status === 'active' ? 'Set a goal and start the countdown.' : undefined}
+          <EmptyState art={<GoalsArt />} title={search || priority !== 'all' || period !== 'all' ? 'No goals match' : status === 'active' ? 'No goals here yet' : `No ${status} goals`}
+            text={search || priority !== 'all' || period !== 'all' ? 'Try another search or filter.' : status === 'active' ? 'Set a goal and start the countdown.' : undefined}
             action={status === 'active' && !search ? <Button onClick={() => setEditing('new')}><Plus size={16} /> Create a goal</Button> : undefined} />
         </Card>
       ) : (
@@ -194,9 +203,11 @@ export function GoalCard({ goal, category, onEdit, onDelete, reorder }: {
   const navigate = useNavigate();
   const cd = countdown(goal, now, tasks);
   const live = goal.milestones.filter((m) => !m.deletedAt);
+  const parent = goal.parentId ? data.goals.find((g) => g.id === goal.parentId) : undefined;
+  const children = data.goals.filter((g) => g.parentId === goal.id && !g.deletedAt).length;
   const setStatus = (status: Goal['status']) => {
     dispatch({ type: 'goal/setStatus', id: goal.id, status });
-    if (status === 'completed') toast(`🎉 Yay! “${goal.title}” completed`);
+    if (status === 'completed') toast(`“${goal.title}” completed`);
   };
 
   return (
@@ -204,18 +215,18 @@ export function GoalCard({ goal, category, onEdit, onDelete, reorder }: {
       <div className="row" style={{ alignItems: 'flex-start' }}>
         <div className="goal-emoji">{goal.emoji ?? '🎯'}</div>
         <div className="grow" style={{ minWidth: 0 }}>
-          <h3 className="truncate" title={goal.title}><Link to={`/goals/${goal.id}`} className="goal-link">{goal.title}</Link></h3>
-          <div className="goal-dates">{formatDay(goal.startDate)} → {formatDay(goal.deadline, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })}</div>
+          <h3 className="clamp-2" title={goal.title}><Link to={`/goals/${goal.id}`} className="goal-link">{goal.title}</Link></h3>
+          <div className="goal-dates">{formatDay(goal.startDate, { ...DAY, timeZone: ctx.tz })} to {formatDay(goal.deadline, { ...DAY, timeZone: ctx.tz })}</div>
         </div>
-        {goal.period || goal.measure || goal.pauses || goal.cancelledAt
-          ? <StatusBadge standing={goalStanding(goal, data, ctx)} />
-          : <span className={cx('status-pill', `status-${cd.state}`)}>{cd.state}</span>}
       </div>
       <div className="item-meta">
+        <StatusBadge standing={goalStanding(goal, data, ctx)} />
         {goal.period && <span className="chip">{PERIOD_LABEL[goal.period]}</span>}
         <CategoryChip category={category} />
-        <span className={cx('priority', goal.priority)}>{goal.priority}</span>
-        {live.length > 0 && <span>🪜 {live.filter((m) => m.done).length}/{live.length} milestones</span>}
+        {parent && !parent.deletedAt && <Link to={`/goals/${parent.id}`} className="goal-link"><GitBranch size={12} aria-hidden /> {parent.title}</Link>}
+        {children > 0 && <span><GitBranch size={12} aria-hidden /> {children} smaller {children === 1 ? 'goal' : 'goals'}</span>}
+        {goal.priority !== 'medium' && <span className={cx('priority', goal.priority)}>{goal.priority} priority</span>}
+        {live.length > 0 && <span><Flag size={12} aria-hidden /> {live.filter((m) => m.done).length}/{live.length} milestones</span>}
       </div>
       {goal.description && <p className="soft clamp-2" style={{ fontSize: 13.5 }}>{goal.description}</p>}
 
@@ -268,25 +279,29 @@ export function GoalCard({ goal, category, onEdit, onDelete, reorder }: {
   );
 }
 
-export const PERIOD_LABEL: Record<GoalPeriod, string> = { daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly', quarterly: 'Quarterly', annual: 'Annual', custom: 'Custom' };
+export const PERIOD_LABEL: Record<GoalPeriod, string> = { daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly', quarterly: 'Quarterly', annual: 'Annual', custom: 'Custom', 'short-term': 'Short term', 'long-term': 'Long term' };
+
+const DAY = { month: 'short', day: 'numeric', year: 'numeric' } as const;
 
 export const progressLabel = (g: Goal) =>
   isNumberGoal(g) ? `Recorded progress towards ${withUnit(g.target.value, g.target.unit)}` : g.progressMode === 'time' ? 'Time elapsed' : g.progressMode === 'manual' ? 'Your progress' : 'Milestones + tasks';
 
-/** Start and end (as typed into the form) of the period that contains `from`. */
-export function periodDates(period: GoalPeriod, from = new Date()): { start: string; end: string } | null {
+/** Start and end (as typed into the form) of the period that contains the day `from`. */
+export function periodDates(period: GoalPeriod, from: string): { start: string; end: string } | null {
   if (period === 'custom') return null;
-  const s = new Date(from.getFullYear(), from.getMonth(), from.getDate());
-  const e = new Date(s);
-  if (period === 'weekly') { s.setDate(s.getDate() - ((s.getDay() + 6) % 7)); e.setTime(s.getTime()); e.setDate(e.getDate() + 6); }
-  if (period === 'monthly') { s.setDate(1); e.setMonth(e.getMonth() + 1, 0); }
-  if (period === 'quarterly') { s.setMonth(Math.floor(s.getMonth() / 3) * 3, 1); e.setTime(s.getTime()); e.setMonth(s.getMonth() + 3, 0); }
-  if (period === 'annual') { s.setMonth(0, 1); e.setMonth(11, 31); }
-  e.setHours(23, 59, 0, 0);
-  return { start: toLocalInputValue(s), end: toLocalInputValue(e) };
+  const [y, m] = from.split('-').map(Number);
+  const key = (year: number, month: number, day: number) => new Date(Date.UTC(year, month, day)).toISOString().slice(0, 10);
+  const quarter = Math.floor((m - 1) / 3) * 3;
+  const monday = addDaysKey(from, -((weekdayOfKey(from) + 6) % 7));
+  const [start, end] = {
+    daily: () => [from, from], weekly: () => [monday, addDaysKey(monday, 6)], monthly: () => [key(y, m - 1, 1), key(y, m, 0)],
+    quarterly: () => [key(y, quarter, 1), key(y, quarter + 3, 0)], annual: () => [`${y}-01-01`, `${y}-12-31`],
+    'short-term': () => [from, addDaysKey(from, 90)], 'long-term': () => [from, addDaysKey(from, 3 * 365)],
+  }[period]();
+  return { start: `${start}T00:00`, end: `${end}T23:59` };
 }
 
-export interface GoalDefaults { period?: GoalPeriod; year?: number; month?: string }
+export interface GoalDefaults { period?: GoalPeriod; year?: number; month?: string; parentId?: string }
 type Measure = Goal['progressMode'] | 'number';
 
 // ---------------- Goal form ----------------
@@ -300,9 +315,10 @@ function GoalForm({ goal, onClose, defaultCategoryId, defaults }: { goal: Goal |
   const navigate = useNavigate();
   const { goals } = useData();
   const cats = useGoalCategories();
+  const { today, tz } = useGrowthCtx();
   const [title, setTitle] = useState(goal?.title ?? '');
   const [description, setDescription] = useState(goal?.description ?? '');
-  const [emoji, setEmoji] = useState(goal?.emoji ?? '🌸');
+  const [emoji, setEmoji] = useState(goal?.emoji ?? '🎯');
   const [color, setColor] = useState<PastelColor>(goal?.color ?? 'pink');
   const [categoryId, setCategoryId] = useState(goal?.categoryId ?? defaultCategoryId ?? cats.live[0]?.id ?? '');
   const [priority, setPriority] = useState<Priority>(goal?.priority ?? 'medium');
@@ -310,26 +326,25 @@ function GoalForm({ goal, onClose, defaultCategoryId, defaults }: { goal: Goal |
   const [period, setPeriod] = useState<GoalPeriod | ''>(goal ? goal.period ?? '' : defaults?.period ?? '');
   // A new goal for a chosen month or year starts with that period's dates.
   const [preset] = useState(() => (!goal && defaults?.period
-    ? periodDates(defaults.period, defaults.month ? new Date(`${defaults.month}-15T12:00`) : defaults.year ? new Date(defaults.year, 6, 1) : new Date()) : null));
-  const [start, setStart] = useState(preset?.start ?? toLocalInputValue(goal?.startDate ?? new Date()));
+    ? periodDates(defaults.period, defaults.month ? `${defaults.month}-15` : defaults.year ? `${defaults.year}-07-01` : today) : null));
+  const [start, setStart] = useState(preset?.start ?? toWallInput(goal?.startDate ?? new Date().toISOString(), tz));
   const [deadline, setDeadline] = useState(() => {
     if (preset) return preset.end;
-    if (goal) return toLocalInputValue(goal.deadline);
-    const d = addDays(new Date(), 30);
-    d.setHours(18, 0, 0, 0);
-    return toLocalInputValue(d);
+    return goal ? toWallInput(goal.deadline, tz) : `${addDaysKey(today, 30)}T18:00`;
   });
   const [mode, setMode] = useState<Measure>(goal ? (isNumberGoal(goal) ? 'number' : goal.progressMode) : defaults?.period === 'annual' || defaults?.period === 'monthly' ? 'number' : 'milestones');
   const [target, setTarget] = useState(goal?.target ? String(goal.target.value) : '');
   const [unit, setUnit] = useState(goal?.target?.unit ?? '');
   const [plan, setPlan] = useState(() => planDraft(goal));
+  const parents = useParentChoices(goal);
+  const [parentId, setParentId] = useState(goal?.parentId ?? defaults?.parentId ?? '');
   const [links, setLinks] = useState<LinkDraft>(() => (goal?.habitLinks ?? []).map((l) => ({ habitId: l.habitId, perCheckIn: String(l.perCheckIn) })));
   const months = start && deadline && deadline > start ? monthsBetween(start.slice(0, 7), deadline.slice(0, 7)) : [];
   const targetNumber = mode === 'number' ? parseNum(target) : 100;
   const choosePeriod = (p: GoalPeriod | '') => {
     setPeriod(p);
     // Suggest matching dates for a new goal; an existing goal keeps the dates it has.
-    const d = !goal && p ? periodDates(p, start ? new Date(start) : new Date()) : null;
+    const d = !goal && p ? periodDates(p, start ? start.slice(0, 10) : today) : null;
     if (d) { setStart(d.start); setDeadline(d.end); }
   };
   const [milestones, setMilestones] = useState<Milestone[]>([]);
@@ -362,14 +377,15 @@ function GoalForm({ goal, onClose, defaultCategoryId, defaults }: { goal: Goal |
       color,
       categoryId,
       priority,
-      startDate: fromLocalInputValue(start),
-      deadline: fromLocalInputValue(deadline),
+      startDate: fromWallInput(start, tz),
+      deadline: fromWallInput(deadline, tz),
       progressMode: isNumber ? 'manual' as const : mode,
       pinnedToWidget: pinned,
     };
+    const parent = parents.some((g) => g.id === parentId) ? parentId : '';
     if (goal) {
       dispatch({ type: 'goal/update', id: goal.id, patch: {
-        ...fields, description: fields.description ?? null, period: period || null, measure: isNumber ? 'number' : null,
+        ...fields, description: fields.description ?? null, period: period || null, parentId: parent || null, measure: isNumber ? 'number' : null,
         // The target and the recorded entries are kept if you switch to another way of measuring.
         ...(isNumber ? { target: { value: targetNumber!, unit: unit.trim() }, habitLinks: habitLinks.length ? habitLinks : null } : {}),
         ...(mode !== 'time' ? { monthlyPlan: monthlyPlan.length ? monthlyPlan : null } : {}),
@@ -380,11 +396,11 @@ function GoalForm({ goal, onClose, defaultCategoryId, defaults }: { goal: Goal |
     } else {
       const order = Math.max(-1, ...goals.map((g) => g.order)) + 1;
       const created = newGoal({
-        ...fields, status, order, milestones, ...(period ? { period } : {}), ...(monthlyPlan.length ? { monthlyPlan } : {}),
+        ...fields, status, order, milestones, ...(period ? { period } : {}), ...(parent ? { parentId: parent } : {}), ...(monthlyPlan.length ? { monthlyPlan } : {}),
         ...(isNumber ? { measure: 'number' as const, target: { value: targetNumber!, unit: unit.trim() }, ...(habitLinks.length ? { habitLinks } : {}) } : {}),
       });
       dispatch({ type: 'goal/add', goal: created });
-      toast('Goal created ✨', { actionLabel: 'Open', onAction: () => navigate(`/goals/${created.id}`) });
+      toast('Goal created', { actionLabel: 'Open', onAction: () => navigate(`/goals/${created.id}`) });
       onClose();
     }
   };
@@ -404,7 +420,7 @@ function GoalForm({ goal, onClose, defaultCategoryId, defaults }: { goal: Goal |
         <Field label="Category" htmlFor="goal-category">
           <select id="goal-category" className="select" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
             {cats.live.map((c) => <option key={c.id} value={c.id}>{c.icon} {c.name}</option>)}
-            {goal && !cats.liveIds.has(goal.categoryId) && <option value={goal.categoryId}>📁 Uncategorized (deleted category)</option>}
+            {goal && !cats.liveIds.has(goal.categoryId) && <option value={goal.categoryId}>Uncategorized (deleted category)</option>}
           </select>
         </Field>
         <Field label="Priority" htmlFor="goal-priority">
@@ -418,7 +434,12 @@ function GoalForm({ goal, onClose, defaultCategoryId, defaults }: { goal: Goal |
             {GOAL_PERIODS.map((p) => <option key={p} value={p}>{PERIOD_LABEL[p]}</option>)}
           </select>
         </Field>
-        <div className="field hide-narrow" aria-hidden="true" />
+        <Field label="Part of a larger goal" htmlFor="goal-parent">
+          <select id="goal-parent" className="select" value={parentId} onChange={(e) => setParentId(e.target.value)}>
+            <option value="">No, it stands alone</option>
+            {parents.map((g) => <option key={g.id} value={g.id}>{g.emoji} {g.title}</option>)}
+          </select>
+        </Field>
         <Field label="Start" htmlFor="goal-start">
           <input id="goal-start" type="datetime-local" className="input" value={start} onChange={(e) => setStart(e.target.value)} />
         </Field>
@@ -439,10 +460,10 @@ function GoalForm({ goal, onClose, defaultCategoryId, defaults }: { goal: Goal |
         <div className="field full">
           <span className="field-label">Progress is measured by</span>
           <Segmented label="Progress mode" value={mode} onChange={setMode} options={[
-            { value: 'number', label: '🔢 A number' },
-            { value: 'milestones', label: '🪜 Milestones + tasks' },
-            { value: 'time', label: '⏳ Time elapsed' },
-            { value: 'manual', label: '🎚️ Manual %' },
+            { value: 'number', label: 'A number' },
+            { value: 'milestones', label: 'Milestones + tasks' },
+            { value: 'time', label: 'Time elapsed' },
+            { value: 'manual', label: 'Manual %' },
           ]} />
           {mode === 'milestones' && <p className="muted" style={{ fontSize: 12.5, marginTop: 6 }}>Each milestone counts by its weight: ticked = 100%, otherwise the share of its tasks that are done.</p>}
           {mode === 'number' && <p className="muted" style={{ fontSize: 12.5, marginTop: 6 }}>For goals you can count, like books, kilometres or savings. It completes itself when the total reaches the target. Milestones are kept as steps and do not add to the number.</p>}
@@ -460,7 +481,7 @@ function GoalForm({ goal, onClose, defaultCategoryId, defaults }: { goal: Goal |
         )}
         {mode === 'number' && (
           <details className="full plan-details" open={links.length > 0}>
-            <summary>Related habits (optional)</summary>
+            <summary>Habits that add to the number (optional)</summary>
             <HabitLinks value={links} onChange={setLinks} unit={unit.trim()} />
           </details>
         )}
@@ -537,7 +558,7 @@ function CategoryManager({ open, onClose }: { open: boolean; onClose: () => void
                   <CategoryEditor category={c} onDone={() => setEditingId(null)} />
                 ) : (
                   <>
-                    <span className={cx('chip', tint(c.color))} style={{ fontSize: 16 }}>{c.icon ?? '📁'}</span>
+                    <span className={cx('chip', tint(c.color))} style={{ fontSize: 16 }}>{c.icon ?? '✨'}</span>
                     <div className="grow"><div className="item-title">{c.name}</div><div className="item-meta">{count} {count === 1 ? 'goal' : 'goals'}</div></div>
                     <IconButton label={`Move ${c.name} up`} disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp size={15} /></IconButton>
                     <IconButton label={`Move ${c.name} down`} disabled={i === cats.live.length - 1} onClick={() => move(i, 1)}><ArrowDown size={15} /></IconButton>
@@ -610,7 +631,7 @@ function RecentlyDeleted({ open, onClose }: { open: boolean; onClose: () => void
           {deletedMilestones.length > 0 && <h3>Milestones</h3>}
           {deletedMilestones.map(({ goal, m }) => (
             <div key={m.id} className="list-item">
-              <span>🪜</span>
+              <Flag size={15} aria-hidden />
               <div className="grow"><div className="item-title">{m.title}</div><div className="item-meta">in {goal.title}</div></div>
               <Button variant="soft" size="sm" onClick={() => dispatch({ type: 'milestone/restore', goalId: goal.id, id: m.id })}><Undo2 size={14} /> Restore</Button>
               <IconButton label={`Delete ${m.title} forever`} danger onClick={() => dispatch({ type: 'milestone/purge', goalId: goal.id, id: m.id })}><Trash2 size={15} /></IconButton>
@@ -619,7 +640,7 @@ function RecentlyDeleted({ open, onClose }: { open: boolean; onClose: () => void
           {deletedCats.length > 0 && <h3>Categories</h3>}
           {deletedCats.map((c) => (
             <div key={c.id} className="list-item">
-              <span>{c.icon ?? '📁'}</span>
+              <span>{c.icon ?? '✨'}</span>
               <div className="grow"><div className="item-title">{c.name}</div><div className="item-meta">{goals.filter((g) => g.categoryId === c.id).length} goals still point here</div></div>
               <Button variant="soft" size="sm" onClick={() => dispatch({ type: 'goalCategory/restore', id: c.id })}><Undo2 size={14} /> Restore</Button>
               <IconButton label={`Delete ${c.name} forever`} danger onClick={() => setPurging({ kind: 'category', id: c.id, name: c.name })}><Trash2 size={15} /></IconButton>

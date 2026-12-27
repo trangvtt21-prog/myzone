@@ -37,15 +37,15 @@ describe('v3 -> v4 migration', () => {
     const { noteFolders: _a, docFolders: _b, documents: _c, ...asV3 } = { ...v3, schemaVersion: 3 };
     void _a; void _b; void _c;
     const r = migrateAndValidate(JSON.parse(JSON.stringify(asV3)), at);
-    expect(SCHEMA_VERSION).toBe(5);
+    expect(SCHEMA_VERSION).toBe(6);
     expect(r).toMatchObject({ migrated: true, repaired: false, fromVersion: 3, dropped: [] });
     expect(r.data.notes).toEqual(v3.notes); // plain-text notes unchanged, no format field added
     expect(r.data.notes[0].format).toBeUndefined();
     expect([r.data.noteFolders, r.data.docFolders, r.data.documents]).toEqual([[], [], []]);
     for (const k of ['goals', 'tasks', 'habits', 'categories', 'goalCategories', 'events', 'eventCategories'] as const) expect(r.data[k]).toEqual(v3[k]);
-    expect(r.data.migrationLog?.at(-1)).toMatchObject({ from: 3, to: 5, notes: [expect.stringMatching(/1 existing note/), expect.stringMatching(/no past progress was created/)] });
+    expect(r.data.migrationLog?.at(-1)).toMatchObject({ from: 3, to: 6, notes: [expect.stringMatching(/1 existing note/), expect.stringMatching(/no past progress was created/), expect.stringMatching(/countdowns/)] });
     // v1 goes all the way to v4 in one load.
-    expect(migrateAndValidate(JSON.parse(JSON.stringify(fixture)), at).data.schemaVersion).toBe(5);
+    expect(migrateAndValidate(JSON.parse(JSON.stringify(fixture)), at).data.schemaVersion).toBe(6);
   });
 
   it('keeps fields from newer versions and quarantines only broken library records', () => {

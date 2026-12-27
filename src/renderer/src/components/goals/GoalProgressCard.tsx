@@ -84,7 +84,7 @@ export function GoalProgressCard({ goal }: { goal: Goal }) {
   return (
     <>
       <Card>
-        <div className="card-title"><h2><Emo e="🌻" icon={ChartSpline} tone="gold" />{' '}Progress</h2></div>
+        <div className="card-title"><h2><Emo icon={ChartSpline} tone="gold" />{' '}Progress</h2></div>
         {!countdown && (
           <div className="progress-head">
             <div><strong className="big-number">{s.achieved === null && !s.completedOn ? '–' : isNumberGoal(goal) ? num(s.achieved ?? 0) : percent(s.percent)}</strong>{isNumberGoal(goal) && <span className="soft"> of {withUnit(s.target, unit)} · {percent(s.percent)}</span>}</div>
@@ -152,7 +152,7 @@ function HistoryCard({ goal }: { goal: Goal }) {
 
   return (
     <Card>
-      <div className="card-title"><h2><Emo e="🕰️" icon={History} tone="blue" />{' '}Progress history</h2>
+      <div className="card-title"><h2><Emo icon={History} tone="blue" />{' '}Progress history</h2>
         {replaced.length > 0 && <Button variant="ghost" size="sm" onClick={() => setShowOld((v) => !v)}>{showOld ? 'Hide' : 'Show'} corrected entries ({replaced.length})</Button>}</div>
       {shown.length === 0 ? <p className="muted">No progress recorded yet.</p> : (
         <ul className="history-list">
@@ -200,7 +200,7 @@ function ReflectionCard({ goal }: { goal: Goal }) {
   const dirty = text.trim() !== (goal.reflection ?? '');
   return (
     <Card>
-      <div className="card-title"><h2><Emo e="📖" icon={NotebookPen} tone="peach" />{' '}Reflection</h2>{dirty && <Button size="sm" onClick={() => { dispatch({ type: 'goal/update', id: goal.id, patch: { reflection: text.trim() || null } }); toast('Reflection saved'); }}>Save</Button>}</div>
+      <div className="card-title"><h2><Emo icon={NotebookPen} tone="peach" />{' '}Reflection</h2>{dirty && <Button size="sm" onClick={() => { dispatch({ type: 'goal/update', id: goal.id, patch: { reflection: text.trim() || null } }); toast('Reflection saved'); }}>Save</Button>}</div>
       <textarea className="textarea" aria-label="Reflection on this goal" maxLength={5000} value={text} onChange={(e) => setText(e.target.value)} placeholder="What is this goal teaching you? (optional)" />
     </Card>
   );

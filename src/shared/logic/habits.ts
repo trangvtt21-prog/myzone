@@ -1,4 +1,5 @@
 import type { DateKey, Habit, HabitSchedule } from '../types';
+import { daysBetweenKeys } from './tz';
 import { addDays, dateKey, parseKey, startOfDay, startOfWeek } from './dates';
 
 const MAX_LOOKBACK_DAYS = 3660;
@@ -19,6 +20,7 @@ export const pausedOn = (x: { pauses?: { from: string; to?: string }[] }, day: D
 export function scheduledOnDay(h: Scheduled, day: DateKey, weekday: number): boolean {
   if (pausedOn(h, day)) return false;
   const s = scheduleOn(h, day);
+  if (s.type === 'interval') return day >= s.from && daysBetweenKeys(s.from, day) % s.every === 0;
   return s.type === 'daily' || s.days.includes(weekday);
 }
 
@@ -133,6 +135,7 @@ export function todayHabitSummary(habits: Habit[], now = new Date()) {
 }
 
 export function describeSchedule(habit: Pick<Habit, 'schedule'>): string {
+  if (habit.schedule.type === 'interval') return `Every ${habit.schedule.every} days`;
   if (habit.schedule.type === 'daily' || habit.schedule.days.length === 7) return 'Every day';
   const days = [...habit.schedule.days].sort();
   if (days.join() === '1,2,3,4,5') return 'Weekdays';

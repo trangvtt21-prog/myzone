@@ -1,9 +1,9 @@
 // Phone navigation: the four most used pages plus "More" for everything else.
 // Only visible on narrow screens (see theme/mobile.css); the desktop keeps the sidebar.
-import { MoreHorizontal, Settings as SettingsIcon, X } from 'lucide-react';
+import { MoreHorizontal, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { NAV } from './Layout';
+import { NAV, SETTINGS_NAV } from './shell/nav';
 import { cx } from './ui';
 
 const PRIMARY = ['/', '/goals', '/tasks', '/calendar'];
@@ -13,7 +13,7 @@ export function BottomNav() {
   const { pathname } = useLocation();
   useEffect(() => setMore(false), [pathname]);
   const main = PRIMARY.map((p) => NAV.find((n) => n.to === p)!);
-  const rest = [...NAV.filter((n) => !PRIMARY.includes(n.to)), { to: '/settings', label: 'Settings', icon: SettingsIcon, end: false }];
+  const rest = [...NAV.filter((n) => !PRIMARY.includes(n.to)), SETTINGS_NAV];
   const moreActive = rest.some((n) => pathname.startsWith(n.to));
 
   return (

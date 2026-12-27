@@ -80,20 +80,20 @@ export function describeLink(data: AppData, link: NoteLink): LinkInfo {
   switch (link.type) {
     case 'goal': {
       const g = data.goals.find((x) => x.id === link.id);
-      return { label: g ? g.title : 'Deleted goal', route: `/goals/${link.id}`, exists: !!g && !g.deletedAt, icon: '🎯' };
+      return { label: g ? g.title : 'Deleted goal', route: `/goals/${link.id}`, exists: !!g && !g.deletedAt, icon: 'Goal:' };
     }
     case 'milestone': {
       const g = data.goals.find((x) => x.id === link.goalId) ?? data.goals.find((x) => x.milestones.some((m) => m.id === link.id));
       const m = g?.milestones.find((x) => x.id === link.id);
-      return { label: m ? `${m.title} (${g!.title})` : 'Deleted milestone', route: g ? `/goals/${g.id}` : '/goals', exists: !!m && !m.deletedAt && !g?.deletedAt, icon: '🏁' };
+      return { label: m ? `${m.title} (${g!.title})` : 'Deleted milestone', route: g ? `/goals/${g.id}` : '/goals', exists: !!m && !m.deletedAt && !g?.deletedAt, icon: 'Milestone:' };
     }
     case 'task': {
       const t = data.tasks.find((x) => x.id === link.id);
-      return { label: t ? t.title : 'Deleted task', route: '/tasks', exists: !!t, icon: '✅' };
+      return { label: t ? t.title : 'Deleted task', route: '/tasks', exists: !!t, icon: 'Task:' };
     }
     case 'event': {
       const e = data.events.find((x) => x.id === link.id);
-      return { label: e ? e.title : 'Deleted event', route: '/calendar', exists: !!e && !e.deletedAt, icon: '📅' };
+      return { label: e ? e.title : 'Deleted event', route: '/calendar', exists: !!e && !e.deletedAt, icon: 'Event:' };
     }
   }
 }

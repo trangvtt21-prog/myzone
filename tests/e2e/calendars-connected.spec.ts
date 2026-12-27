@@ -2,6 +2,7 @@ import { _electron as electron, expect, test, type ElectronApplication, type Pag
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { readySettings } from './ready';
 
 // Phase 7A UI: connected-calendar settings and synced Google / Outlook events
 // in the calendar (labelled, read-only without permission). The provider sync
@@ -12,7 +13,7 @@ fs.mkdirSync(shots, { recursive: true });
 const fixture = JSON.parse(fs.readFileSync(path.join(root, 'tests', 'unit', 'fixtures', 'v1-data.json'), 'utf8'));
 const keyIn = (ms: number) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
 
-const launch = (userData: string) => electron.launch({ args: [root, '--no-sandbox'], env: { ...process.env, MYZONE_USER_DATA: userData, MYZONE_LIBRARY_DIR: path.join(userData, 'library'), NODE_ENV: 'production', TZ: 'Asia/Ho_Chi_Minh' } });
+const launch = (userData: string) => (readySettings(userData), electron.launch({ args: [root, '--no-sandbox'], env: { ...process.env, MYZONE_USER_DATA: userData, MYZONE_LIBRARY_DIR: path.join(userData, 'library'), NODE_ENV: 'production', TZ: 'Asia/Ho_Chi_Minh' } }));
 async function dashboard(app: ElectronApplication): Promise<Page> {
   await expect.poll(() => app.windows().find((p) => !p.url().includes('#/widget')), { timeout: 20_000 }).toBeTruthy();
   const dash = app.windows().find((p) => !p.url().includes('#/widget'))!;
@@ -40,7 +41,7 @@ test('synced Google / Outlook events show with labels; settings validate app ids
 
   app = await launch(userData);
   const dash = await dashboard(app);
-  await dash.getByRole('link', { name: 'Calendar', exact: true }).click();
+  await dash.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Calendar', exact: true }).click();
   const cell = dash.locator(`[data-day="${today}"]`).first();
   await expect(cell.getByText('Team lunch (Google)')).toBeVisible();
   await expect(cell.getByText('Holiday (Outlook)')).toBeVisible();
@@ -63,7 +64,7 @@ test('synced Google / Outlook events show with labels; settings validate app ids
   await dash.getByLabel('Google & Outlook').check();
 
   // Settings: app ids are validated; no secret is ever asked for.
-  await dash.getByRole('link', { name: 'Settings', exact: true }).click();
+  await dash.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Settings', exact: true }).click();
   const card = dash.locator('.card', { has: dash.getByRole('heading', { name: 'Connected calendars' }) });
   await card.scrollIntoViewIfNeeded();
   await expect(card.getByText(/read-only/).first()).toBeVisible();
@@ -93,7 +94,7 @@ test('synced Google / Outlook events show with labels; settings validate app ids
   const surface = await dash.evaluate(() => Object.keys((window as unknown as { api: { mail: object } }).api.mail).sort());
   expect(surface).toEqual(['connect', 'disconnect', 'onStatus', 'open', 'search', 'status']);
   // Nothing connected yet: no "From email" button.
-  await dash.getByRole('link', { name: 'To-do', exact: true }).click();
+  await dash.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'To-do', exact: true }).click();
   await expect(dash.getByRole('heading', { name: /To-do/ })).toBeVisible();
   await expect(dash.getByTestId('from-email')).toHaveCount(0);
   await app.close();

@@ -1,7 +1,8 @@
 // Small status chip in the top bar: offline / changes waiting / syncing / last sync.
-// Shown on every device once cloud sync is set up; on the phone app it also
+// Shown on every device; on the phone app it also
 // says "Offline" so it is clear that changes are kept on the phone for now.
-import { Cloud, CloudOff, RefreshCw, TriangleAlert, WifiOff } from 'lucide-react';
+// Without cloud sync it says that everything stays on this device.
+import { Cloud, CloudOff, HardDrive, RefreshCw, TriangleAlert, WifiOff } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { SyncStatus } from '@shared/ipc';
@@ -40,18 +41,19 @@ export function SyncChip() {
   useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 60_000); return () => clearInterval(t); }, []);
 
   const offline = !isDesktop && !online;
-  if (!s?.enabled && !offline) return null;
   let icon = <Cloud size={14} />;
   let label: string;
   let tone = 'ok';
   if (offline) { icon = <WifiOff size={14} />; label = s?.enabled && s.pending ? `Offline · ${s.pending} waiting` : 'Offline'; tone = 'off'; }
-  else if (s!.syncing) { icon = <RefreshCw size={14} className="spin" />; label = 'Syncing…'; tone = 'busy'; }
-  else if (s!.lastOk === false || s!.failing > 0) { icon = <TriangleAlert size={14} />; label = s!.pending ? `${s!.pending} waiting` : 'Sync problem'; tone = 'warn'; }
-  else if (s!.pending > 0) { icon = <CloudOff size={14} />; label = `${s!.pending} waiting`; tone = 'busy'; }
-  else label = `Synced ${timeAgo(s!.lastSyncAt)}`;
+  else if (!s?.enabled) { icon = <HardDrive size={14} />; label = 'On this device'; tone = 'local'; }
+  else if (s.syncing) { icon = <RefreshCw size={14} className="spin" />; label = 'Syncing…'; tone = 'busy'; }
+  else if (s.lastOk === false || s.failing > 0) { icon = <TriangleAlert size={14} />; label = s.pending ? `${s.pending} waiting` : 'Sync problem'; tone = 'warn'; }
+  else if (s.pending > 0) { icon = <CloudOff size={14} />; label = `${s.pending} waiting`; tone = 'busy'; }
+  else label = `Synced ${timeAgo(s.lastSyncAt)}`;
   const title = offline
     ? 'You are offline. Everything you do is saved on this device and syncs when you are back online.'
-    : `Cloud sync: ${s!.pending} change(s) waiting · last sync ${timeAgo(s!.lastSyncAt)}${s!.lastError ? ` · ${s!.lastError}` : ''}`;
+    : !s?.enabled ? 'Everything is saved on this device. You can turn on private cloud sync in Settings.'
+    : `Cloud sync: ${s.pending} change(s) waiting · last sync ${timeAgo(s.lastSyncAt)}${s.lastError ? ` · ${s.lastError}` : ''}`;
   return (
     <button type="button" className={cx('sync-chip', `tone-${tone}`)} data-testid="sync-chip" title={title} aria-label={title}
       onClick={() => { if (s?.enabled && online && !s.syncing) void api.sync.syncNow(); else navigate('/settings'); }}>

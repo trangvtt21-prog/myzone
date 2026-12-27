@@ -1,266 +1,292 @@
-import { Emo } from '../components/Emo';
-import { Heart as IcHeart, Flag as IcFlag } from 'lucide-react';
-import { CalendarDays as IcCalendarDays, ListChecks as IcListChecks, Sprout as IcSprout, ChartColumn as IcChartColumn, CircleCheck as IcCircleCheck, Pin as IcPin, TrendingUp as IcTrendingUp } from 'lucide-react';
-import { ArrowRight, Flame, Plus } from 'lucide-react';
-import { useState } from 'react';
+import { ArrowDown, ArrowRight, ArrowUp, CalendarDays, ChartColumn, CheckSquare, Flag, Flame, Gauge, ListTodo, Plus, Repeat2, SlidersHorizontal, Target } from 'lucide-react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { nextOrder, todayTaskSummary, todayTasks, upcomingTasks } from '@shared/logic/tasks';
-import { activeGoals, countdown } from '@shared/logic/goals';
-import { currentStreak, isDoneOn, isDueOn, todayHabitSummary } from '@shared/logic/habits';
-import { addDays, dateKey, parseKey, relativeDayLabel, startOfWeek } from '@shared/logic/dates';
-import { weeklyStats } from '@shared/logic/stats';
 import { FALLBACK_CATEGORY_ID } from '@shared/defaults';
-import { Countdown } from '../components/Countdown';
-import { toast } from '../components/Toast';
-import { Button, Card, CheckButton, EmptyState, ProgressBar, ProgressRing, cx, tint } from '../components/ui';
+import { calendarItems, type CalItem } from '@shared/logic/calendar';
+import { goalStanding, habitEligibleOn, habitStreaks } from '@shared/logic/growth';
+import { MOON_NAMES, moonPhase } from '@shared/logic/moon';
+import { combine, statistics, statRange } from '@shared/logic/statistics';
+import { nextOrder, todaySummary } from '@shared/logic/tasks';
+import { addDaysKey, instantToWall, todayKeyIn } from '@shared/logic/tz';
+import { DASHBOARD_SECTIONS } from '@shared/schema';
+import type { AppData, DashboardSection, Goal, Task } from '@shared/types';
+import { CH, HabitDots, WeekBars } from '../components/charts';
+import { TimeLeft } from '../components/Countdown';
+import { Emo } from '../components/Emo';
+import { StatusBadge } from '../components/goals/GoalBits';
+import { TaskForm } from '../components/tasks/TaskForm';
+import { dueLabel, TaskRow } from '../components/tasks/TaskRow';
+import { Button, Card, CheckButton, EmptyState, IconButton, Modal, ProgressBar, ProgressRing, Switch, cx, tint } from '../components/ui';
 import { newTask } from '../factories';
-import { useNow, useToday } from '../hooks/useNow';
-import { ClipboardArt, CloudStarArt, PlantArt } from '../illustrations';
-import { CarnationBanner, CarnationDeco, CarnationMark } from '../illustrations/carnation';
-import { GoldStar, Sprig, WelcomeSky } from '../illustrations/celestial';
-import { SunDeco, SunflowerBanner, SunflowerMark } from '../illustrations/sunflower';
-import { useActivePalette } from '../hooks/useTheme';
-import { useData, useDispatch, useSettings } from '../store/useAppStore';
+import { useGrowthCtx, useNow } from '../hooks/useNow';
+import { Constellation, GoalsArt, HabitsArt, MoonPhase, Orbits, SpaceBody, Star, TasksArt } from '../illustrations/cosmos';
+import { dayName, percent } from '../lib/fmt';
+import { useAppStore, useData, useDispatch, useSettings } from '../store/useAppStore';
+import { QUOTES } from './home/quotes';
 
-const QUOTES = [
-  'Little by little, a little becomes a lot.',
-  'Progress, not perfection.',
-  'Be gentle with yourself — you’re doing great.',
-  'Small steps every day add up to big things.',
-  'Bloom at your own pace. 🌷',
-  'Today is a good day to try.',
-  'Your future self will thank you.',
-];
+export const SECTION_LABEL: Record<DashboardSection, string> = { stats: 'Quick stats', 'next-goal': 'Next goal', deadlines: 'Upcoming deadlines', tasks: 'Today’s tasks', habits: 'Habits today', week: 'This week' };
+
+/** Saved order plus any section it does not name yet. */
+const sectionOrder = (saved: DashboardSection[]) => [...new Set([...saved, ...DASHBOARD_SECTIONS])];
 
 export function HomePage() {
-  const data = useData();
-  const dispatch = useDispatch();
-  const { weekStartsOn } = useSettings();
-  const now = useNow();
-  const palette = useActivePalette();
-  const celestial = palette === 'celestial';
-  const sunflower = palette === 'sunflower-daylight';
-  const carnation = palette === 'classic';
-  const themed = celestial || sunflower; // these two share some extra Home details
-  useToday();
-  const date = new Date(now);
-  const hour = date.getHours();
-  const greeting = hour < 5 ? 'Good night' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
-  const quote = QUOTES[Math.floor(now / 86_400_000) % QUOTES.length];
-
-  const goals = activeGoals(data.goals);
-  const nearest = goals[0];
-  const tasksToday = todayTasks(data.tasks).slice(0, 6);
-  const tSummary = todayTaskSummary(data.tasks);
-  const hSummary = todayHabitSummary(data.habits);
-  const habitsToday = data.habits.filter((h) => !h.archived && isDueOn(h, date));
-  const week = weeklyStats(data, startOfWeek(date, weekStartsOn), date);
-  const pendingAll = data.tasks.filter((t) => !t.completed).length;
-  const doneAll = data.tasks.filter((t) => t.completed).length;
-  const catById = new Map(data.categories.map((c) => [c.id, c]));
-
-  // Upcoming deadlines: tasks + goals in the next 14 days.
-  const deadlines = [
-    ...upcomingTasks(data.tasks, 14).map((t) => ({ id: t.id, title: t.title, key: t.dueDate!, time: 'All day', kind: 'task' as const, color: catById.get(t.categoryId)?.color ?? 'lavender', priority: t.priority as string | undefined })),
-    ...goals.filter((g) => Date.parse(g.deadline) <= addDays(date, 14).getTime()).map((g) => ({ id: g.id, title: `${g.emoji ?? '🎯'} ${g.title}`, key: dateKey(g.deadline), time: new Date(g.deadline).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }), kind: 'goal' as const, color: g.color, priority: undefined as string | undefined })),
-  ].sort((a, b) => a.key.localeCompare(b.key)).slice(0, sunflower ? 4 : 6); // Sunflower Daylight links to the full list instead
-
-  const productivity = Math.round(
-    [tSummary.total ? tSummary.rate : null, hSummary.due ? hSummary.rate : null, week.goals.length ? week.averageGoalProgress : null]
-      .filter((x): x is number => x !== null)
-      .reduce((s, x, _i, arr) => s + x / arr.length, 0),
-  );
-
+  const { dashboard } = useSettings();
+  const [customizing, setCustomizing] = useState(false);
+  const shown = sectionOrder(dashboard.order).filter((s) => !dashboard.hidden.includes(s));
   return (
     <div className="page page-home">
-      <section className="hero" style={{ marginBottom: 18 }}>
-        <div>
-          <p className="muted hero-date" style={{ fontWeight: 700 }}>{themed && <IcCalendarDays size={18} aria-hidden="true" />}{date.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</p>
-          <h1>{greeting}! {celestial ? <IcHeart className="hero-heart" size={26} fill="currentColor" aria-hidden="true" /> : sunflower ? <SunflowerMark stem className="hero-flower" /> : <CarnationMark stem />}</h1>
-          <p className="quote">“{!celestial ? quote.replace(' 🌷', '') : quote}”{celestial && <GoldStar />}</p>
-          <div className="row wrap" style={{ marginTop: 14 }}>
-            <span className="chip tint-mint"><Emo e="✅" icon={IcCircleCheck} tone="mint" />{' '}{tSummary.done}/{tSummary.total} tasks today</span>
-            <span className="chip tint-pink"><Emo e="🌱" icon={IcHeart} tone="peach" />{' '}{hSummary.done}/{hSummary.due} habits</span>
-            <span className="chip tint-lavender"><Emo e="🎯" icon={IcFlag} />{' '}{goals.length} active {goals.length === 1 ? "goal" : "goals"}</span>
-          </div>
-        </div>
-        {celestial ? <div className="welcome-art"><WelcomeSky /></div> : sunflower ? <SunflowerBanner /> : <CarnationBanner />}
-      </section>
+      <Welcome onCustomize={() => setCustomizing(true)} />
+      <div className="universe">{shown.map((s) => <Section key={s} name={s} />)}</div>
+      {shown.length === 0 && <Card><EmptyState art={<GoalsArt />} title="Every section is hidden" action={<Button variant="soft" onClick={() => setCustomizing(true)}>Choose sections</Button>} /></Card>}
+      {customizing && <Customize onClose={() => setCustomizing(false)} />}
+    </div>
+  );
+}
 
-      <div className="grid grid-4" style={{ marginBottom: 18 }}>
-        <Card color="lavender" className="stat-tile"><ProgressRing value={productivity} color="lavender" size={56} stroke={7} /><div><div className="stat-label">Productivity today</div><div className="stat-value">{productivity}%</div></div>{celestial && <GoldStar />}{sunflower && <SunflowerMark className="stat-mark" />}</Card>
-        <Card color="mint" className="stat-tile"><div className="stat-icon"><Emo e="✅" icon={IcCircleCheck} tone="mint" /></div><div><div className="stat-value">{doneAll}</div><div className="stat-label">Tasks completed</div></div>{celestial && <Sprig />}{sunflower && <SunDeco kind="sprig" />}{carnation && <CarnationDeco kind="sprig" />}</Card>
-        <Card color="pink" className="stat-tile"><div className="stat-icon"><Emo e="📌" icon={IcPin} tone="peach" /></div><div><div className="stat-value">{pendingAll}</div><div className="stat-label">Tasks pending</div></div>{celestial && <GoldStar />}{sunflower && <SunDeco kind="sprig" />}</Card>
-        <Card color="blue" className="stat-tile"><div className="stat-icon"><Emo e="📈" icon={IcTrendingUp} tone="blue" /></div><div><div className="stat-value">{week.habitConsistency}%</div><div className="stat-label">Habit consistency this week</div></div>{celestial && <GoldStar />}{sunflower && <SunDeco kind="sprig-pair" />}</Card>
+function Section({ name }: { name: DashboardSection }) {
+  switch (name) {
+    case 'stats': return <QuickStats />;
+    case 'next-goal': return <NextGoal />;
+    case 'deadlines': return <Deadlines />;
+    case 'tasks': return <TodayTasks />;
+    case 'habits': return <TodayHabits />;
+    case 'week': return <ThisWeek />;
+  }
+}
+
+function Welcome({ onCustomize }: { onCustomize: () => void }) {
+  const { displayName } = useSettings();
+  const { today, tz } = useGrowthCtx();
+  const hour = instantToWall(Math.floor(useNow() / 60_000) * 60_000, tz).hour;
+  const hello = hour < 5 ? 'Good night' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  const noon = Date.parse(`${today}T12:00:00Z`);
+  const phase = moonPhase(noon);
+  return (
+    <section className="hero" aria-label="Welcome">
+      <div className="hero-sky" aria-hidden="true"><Constellation figure="cassiopeia" /><Orbits /><SpaceBody body="planet" /><SpaceBody body="moon" /></div>
+      <div className="hero-text">
+        <p className="hero-date">{dayName(today, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</p>
+        <h1>{hello}{displayName ? `, ${displayName}` : ''}</h1>
+        <p className="quote">{QUOTES[Math.floor(noon / 86_400_000) % QUOTES.length]}</p>
+        <p className="hero-moon"><MoonPhase phase={phase} size={20} /> {MOON_NAMES[phase]}</p>
       </div>
+      <button type="button" className="hero-edit" onClick={onCustomize}><SlidersHorizontal size={14} aria-hidden /> Customize</button>
+    </section>
+  );
+}
 
-      <div className="grid grid-3">
-        <Card className="span-2 stack next-goal-card" color={nearest?.color}>
-          {sunflower && <SunDeco kind="edge-flower" />}
-          {carnation && <CarnationDeco kind="corner" />}
-          <div className="card-title"><h2><Emo e="⏳" icon={IcFlag} tone="lavender" />{' '}Next goal</h2><Link to="/goals" className="btn btn-ghost btn-sm">All goals <ArrowRight size={14} /></Link></div>
-          {nearest ? (
-            <div className="row-between wrap" style={{ gap: 20 }}>
-              <div className="stack" style={{ gap: 10, flex: 1, minWidth: 260 }}>
-                <div className="row"><span style={{ fontSize: 30 }}>{nearest.emoji ?? '🎯'}</span><h3 style={{ fontSize: 19 }}>{nearest.title}</h3></div>
-                <Countdown goal={nearest} showSeconds />
-                <ProgressBar value={countdown(nearest, now, data.tasks).progress} color={nearest.color} />
-                {themed && (
-                  <div className="next-goal-due">
-                    <IcCalendarDays size={14} aria-hidden />
-                    <span>Due {new Date(nearest.deadline).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</span>
-                    {celestial && <GoldStar className="due-star" />}
-                  </div>
-                )}
-              </div>
-              <ProgressRing value={countdown(nearest, now, data.tasks).progress} color={nearest.color} size={96} stroke={10} />
+const Panel = ({ name, title, icon, link, linkText = 'Open', children }: { name: DashboardSection; title: string; icon: ReactNode; link: string; linkText?: string; children: ReactNode }) => (
+  <Card className={cx('panel', `panel-${name}`)}>
+    <div className="card-title"><h2>{icon} {title}</h2><Link to={link} className="more-link">{linkText} <ArrowRight size={14} aria-hidden /></Link></div>
+    {children}
+  </Card>
+);
+
+const activeHabits = (data: AppData, ctx: { today: string; tz: string }) => data.habits.filter((h) => !h.archived && habitEligibleOn(h, ctx.today, ctx));
+
+function useWeek() {
+  const data = useData();
+  const ctx = useGrowthCtx();
+  const { weekStartsOn } = useSettings();
+  return useMemo(() => statistics(data, statRange('week', ctx.today, weekStartsOn), ctx), [data, ctx, weekStartsOn]);
+}
+
+function QuickStats() {
+  const data = useData();
+  const ctx = useGrowthCtx();
+  const week = useWeek();
+  const t = todaySummary(data.tasks, ctx);
+  const due = activeHabits(data, ctx);
+  const done = due.filter((h) => h.checkIns.includes(ctx.today)).length;
+  const habitRate = due.length ? Math.round((done / due.length) * 100) : null;
+  const goals = data.goals.filter((g) => !g.deletedAt && g.status === 'active').length;
+  const tiles: { label: string; value: string; sub: string; ring?: number | null; color: 'cream' | 'mint' | 'pink' | 'lavender' | 'blue'; icon: typeof Gauge; to: string }[] = [
+    { label: 'Productivity today', value: percent(combine(t.rate, habitRate), 'No plans'), sub: 'Tasks and habits together', ring: combine(t.rate, habitRate), color: 'lavender', icon: Gauge, to: '/statistics?p=day' },
+    { label: 'Tasks today', value: `${t.done}/${t.total}`, sub: t.overdue ? `${t.overdue} overdue` : t.left ? `${t.left} left` : t.total ? 'All done' : 'Nothing due', ring: t.rate, color: 'cream', icon: CheckSquare, to: '/tasks' },
+    { label: 'Habits today', value: `${done}/${due.length}`, sub: due.length ? (done === due.length ? 'All checked in' : `${due.length - done} to go`) : 'None scheduled', ring: habitRate, color: 'mint', icon: Repeat2, to: '/habits' },
+    { label: 'Active goals', value: String(goals), sub: goals ? 'In progress' : 'Set your first one', color: 'pink', icon: Target, to: '/goals' },
+    { label: 'Habit consistency', value: percent(week.habits.rate, 'No data'), sub: 'This week so far', ring: week.habits.rate, color: 'blue', icon: Flame, to: '/statistics' },
+  ];
+  return (
+    <div className="quick-stats panel-stats">
+      {tiles.map(({ label, value, sub, ring, color, icon: Icon, to }) => (
+        <Link key={label} to={to} className={cx('card quick-stat', tint(color))}>
+          {ring === undefined ? <span className="stat-icon"><Icon size={19} strokeWidth={1.8} /></span> : <ProgressRing value={ring ?? 0} size={46} stroke={4} color={color}><Icon size={17} strokeWidth={1.8} aria-hidden /></ProgressRing>}
+          <span><span className="stat-label">{label}</span><strong className="stat-value">{value}</strong><small>{sub}</small></span>
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+function NextGoal() {
+  const data = useData();
+  const ctx = useGrowthCtx();
+  const minute = Math.floor(useNow() / 60_000) * 60_000;
+  const goal = data.goals.filter((g) => !g.deletedAt && g.status === 'active' && Date.parse(g.deadline) > minute).sort((a, b) => a.deadline.localeCompare(b.deadline))[0];
+  const standing = goal && goalStanding(goal, data, ctx);
+  return (
+    <Panel name="next-goal" title="Next goal" icon={<Emo icon={Target} tone="purple" />} link="/goals" linkText="All goals">
+      {!goal || !standing ? (
+        <EmptyState compact art={<GoalsArt />} title="No goal on the horizon" text="Pick something worth moving toward." action={<Link to="/goals?new=1" className="btn btn-soft btn-sm"><Plus size={14} /> Add a goal</Link>} />
+      ) : (
+        <>
+          <div className="next-sky" aria-hidden="true"><Orbits /><SpaceBody body="orb" /></div>
+          <div className="next-goal">
+            <div className="grow">
+              <h3><Link to={`/goals/${goal.id}`} className="goal-link">{goal.emoji ?? '🎯'} {goal.title}</Link></h3>
+              <div className="item-meta"><StatusBadge standing={standing} /><span><CalendarDays size={12} aria-hidden /> {new Date(goal.deadline).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: ctx.tz })}</span></div>
+              <TimeLeft target={goal.deadline} color="lavender" />
             </div>
-          ) : (
-            <EmptyState compact art={<CloudStarArt />} title="No active goals" action={<Link to="/goals" className="btn btn-soft btn-sm"><Plus size={14} /> Add a goal</Link>} />
-          )}
-        </Card>
+            <ProgressRing value={standing.percent ?? 0} size={104} stroke={8} color={goal.color}><span className="ring-big">{percent(standing.percent)}</span></ProgressRing>
+          </div>
+          <NextSteps goal={goal} data={data} ctx={ctx} />
+          <Link to={`/goals/${goal.id}`} className="btn btn-soft btn-sm next-open">Goal details <ArrowRight size={14} aria-hidden /></Link>
+        </>
+      )}
+    </Panel>
+  );
+}
 
-        <Card className="stack deadlines-card">
-          <div className="card-title"><h2><Emo e="📅" icon={IcCalendarDays} tone={sunflower ? 'peach' : 'blue'} />{' '}{themed ? 'Upcoming deadlines' : 'Upcoming'}</h2>{sunflower && <Link to="/calendar" className="btn btn-ghost btn-sm">View all <ArrowRight size={14} /></Link>}</div>
-          {deadlines.length === 0 ? <p className="muted">No deadlines in the next 2 weeks. Breathe easy{themed ? '.' : ' 🌿'}</p> : (
-            <div>
-              {deadlines.map((d) => {
-                const pd = parseKey(d.key);
-                const overdue = d.key < dateKey(date);
-                return (
-                  themed ? (
-                    <div className="deadline-row" key={`${d.kind}-${d.id}`}>
-                      <span className={cx('deadline-dot', sunflower ? `dot-${d.priority ?? 'goal'}` : tint(d.color))} aria-hidden="true" />
-                      <div className="grow"><div className="item-title truncate">{d.title}</div><div className={cx('item-meta', overdue && 'overdue')}>{sunflower ? deadlineMeta(d.key, d.time) : <>{relativeDayLabel(d.key)} · {pd.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</>}</div></div>
-                      {d.kind === 'goal' ? <span className="prio-badge prio-goal">Goal</span> : d.priority && <span className={cx('prio-badge', `prio-${d.priority}`)}>{d.priority[0].toUpperCase() + d.priority.slice(1)}</span>}
-                    </div>
-                  ) :
-                  <div className="deadline-item" key={`${d.kind}-${d.id}`}>
-                    <div className={cx('deadline-badge', tint(d.color))}><small>{pd.toLocaleDateString(undefined, { month: 'short' })}</small>{pd.getDate()}</div>
-                    <div className="grow"><div className="item-title truncate">{d.title}</div><div className={cx('item-meta', overdue && 'overdue')}>{d.kind === 'goal' ? 'Goal deadline' : 'Task'} · {relativeDayLabel(d.key)}</div></div>
-                  </div>
-                );
-              })}
+/** The three closest open steps of a goal: milestones, tasks and smaller goals. */
+function NextSteps({ goal, data, ctx: { today, tz } }: { goal: Goal; data: AppData; ctx: { today: string; tz: string } }) {
+  const steps = [
+    ...goal.milestones.filter((m) => !m.done && !m.deletedAt).map((m) => ({ id: m.id, title: m.title, day: m.dueDate, kind: 'Milestone' })),
+    ...data.tasks.filter((t) => t.goalId === goal.id && !t.completed).map((t) => ({ id: t.id, title: t.title, day: t.dueDate, kind: 'Task' })),
+    ...data.goals.filter((g) => g.parentId === goal.id && !g.deletedAt && g.status === 'active').map((g) => ({ id: g.id, title: g.title, day: todayKeyIn(tz, Date.parse(g.deadline)), kind: 'Smaller goal' })),
+  ].sort((a, b) => (a.day ?? '9').localeCompare(b.day ?? '9')).slice(0, 3);
+  if (!steps.length) return null;
+  return (
+    <div className="next-steps">
+      <h4>Next steps</h4>
+      <ul>{steps.map((s) => <li key={s.id}><Star size={9} /><span className="grow truncate">{s.title}</span><span className="muted">{s.kind}{s.day && `, ${dueLabel(s.day, today).toLowerCase()}`}</span></li>)}</ul>
+    </div>
+  );
+}
+
+const DEADLINE_KIND: Partial<Record<CalItem['source'], string>> = { task: 'Task', goal: 'Goal', milestone: 'Milestone', internal: 'Event', external: 'Event' };
+const itemRoute = (it: CalItem) => (it.source === 'task' ? `/tasks?open=${encodeURIComponent(it.refId)}` : it.goalId && it.source !== 'internal' ? `/goals/${it.goalId}` : `/calendar?date=${it.startKey}`);
+
+function Deadlines() {
+  const data = useData();
+  const ctx = useGrowthCtx();
+  const list = useMemo(() => {
+    const late = calendarItems(data, addDaysKey(ctx.today, -60), addDaysKey(ctx.today, -1), ctx.tz).filter((i) => ['task', 'goal', 'milestone'].includes(i.source) && i.status === 'open');
+    const next = calendarItems(data, ctx.today, addDaysKey(ctx.today, 14), ctx.tz).filter((i) => i.source !== 'habit' && i.status !== 'done' && i.status !== 'cancelled');
+    return [...late, ...next].sort((a, b) => a.startKey.localeCompare(b.startKey) || (a.startMs ?? 0) - (b.startMs ?? 0));
+  }, [data, ctx]);
+  return (
+    <Panel name="deadlines" title="Upcoming deadlines" icon={<Emo icon={Flag} tone="blue" />} link="/calendar" linkText="Calendar">
+      {list.length === 0 ? <p className="muted panel-empty">Nothing due in the next two weeks.</p> : (
+        <ul className="deadline-list">
+          {list.slice(0, 5).map((it) => (
+            <li key={it.key}><Link to={itemRoute(it)}>
+              <span className={cx('deadline-date', it.startKey < ctx.today && 'late')}><small>{dayName(it.startKey, { month: 'short' })}</small>{Number(it.startKey.slice(8))}</span>
+              <span className="grow"><strong className="truncate">{it.title}</strong><small className={cx(it.startKey < ctx.today && 'overdue')}>{dueLabel(it.startKey, ctx.today)}{it.startMs !== undefined ? `, ${new Date(it.startMs).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', timeZone: ctx.tz })}` : ''}</small></span>
+              <span className={`kind-badge kind-${it.source}`}>{DEADLINE_KIND[it.source]}</span>
+            </Link></li>
+          ))}
+        </ul>
+      )}
+      {list.length > 5 && <p className="muted panel-more">and {list.length - 5} more in the calendar</p>}
+    </Panel>
+  );
+}
+
+function TodayTasks() {
+  const data = useData();
+  const ctx = useGrowthCtx();
+  const dispatch = useDispatch();
+  const [title, setTitle] = useState('');
+  const [editing, setEditing] = useState<Task | null>(null);
+  const t = todaySummary(data.tasks, ctx);
+  const add = () => {
+    if (!title.trim()) return;
+    dispatch({ type: 'task/add', task: newTask({ title: title.trim(), categoryId: data.categories[0]?.id ?? FALLBACK_CATEGORY_ID, dueDate: ctx.today, order: nextOrder(data.tasks) }) });
+    setTitle('');
+  };
+  return (
+    <Panel name="tasks" title="Today’s tasks" icon={<Emo icon={ListTodo} tone="gold" />} link="/tasks" linkText="Full list">
+      <form className="row quick-line" onSubmit={(e) => { e.preventDefault(); add(); }}>
+        <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Add a task for today" aria-label="Quick add task" maxLength={300} />
+        <Button type="submit" variant="soft" disabled={!title.trim()} aria-label="Add task"><Plus size={16} /></Button>
+      </form>
+      {t.total === 0 ? <EmptyState compact art={<TasksArt />} title="Nothing due today" /> : (
+        <>
+          <div className="list" role="list">{t.list.slice(0, 6).map((x) => <div key={x.id} role="listitem" className={cx('list-item compact', x.completed && 'done')}><TaskRow compact task={x} today={ctx.today} onEdit={() => setEditing(x)} /></div>)}</div>
+          <div className="panel-foot"><ProgressBar value={t.rate ?? 0} color="cream" small /><span className="muted">{t.done} of {t.total} done</span></div>
+        </>
+      )}
+      {editing && <TaskForm task={editing} onClose={() => setEditing(null)} />}
+    </Panel>
+  );
+}
+
+function TodayHabits() {
+  const data = useData();
+  const ctx = useGrowthCtx();
+  const dispatch = useDispatch();
+  const list = activeHabits(data, ctx);
+  const done = list.filter((h) => h.checkIns.includes(ctx.today)).length;
+  return (
+    <Panel name="habits" title="Habits today" icon={<Emo icon={Repeat2} tone="mint" />} link="/habits" linkText="All habits">
+      {list.length === 0 ? <EmptyState compact art={<HabitsArt />} title={data.habits.length ? 'No habits scheduled today' : 'No habits yet'} action={data.habits.length ? undefined : <Link to="/habits?new=1" className="btn btn-soft btn-sm"><Plus size={14} /> Add a habit</Link>} /> : (
+        <>
+          <div className="list" role="list">{list.slice(0, 7).map((h) => (
+            <div key={h.id} role="listitem" className="list-item compact">
+              <CheckButton round checked={h.checkIns.includes(ctx.today)} color={h.color} label={`Check in ${h.name}`} onChange={() => dispatch({ type: 'habit/toggleCheckIn', id: h.id, date: ctx.today })} />
+              <span className="grow item-title truncate">{h.emoji} {h.name}</span>
+              <span className="streak" title="Current streak"><Flame size={13} aria-hidden /> {habitStreaks(h, ctx).current}</span>
             </div>
-          )}
-          {sunflower && <SunDeco kind="corner-leaves" />}
-        </Card>
+          ))}</div>
+          <div className="panel-foot"><ProgressBar value={(done / list.length) * 100} color="mint" small /><span className="muted">{done} of {list.length} done</span></div>
+        </>
+      )}
+    </Panel>
+  );
+}
 
-        <Card className="stack tasks-card">
-          <div className="card-title"><h2><Emo e="✅" icon={IcListChecks} tone="mint" />{' '}Today’s tasks</h2><Link to="/tasks" className="btn btn-ghost btn-sm">Open <ArrowRight size={14} /></Link></div>
-          <QuickTask onAdd={(title) => { dispatch({ type: 'task/add', task: newTask({ title, categoryId: data.categories[0]?.id ?? FALLBACK_CATEGORY_ID, dueDate: dateKey(), order: nextOrder(data.tasks) }) }); }} />
-          {tasksToday.length === 0 ? <EmptyState compact art={<ClipboardArt />} title="Nothing due today" /> : (
-            <div className="list home-list">
-              {tasksToday.map((t) => (
-                <div key={t.id} className={cx('list-item', t.completed && 'done')} style={{ padding: '9px 12px' }}>
-                  <CheckButton checked={t.completed} label={`Toggle ${t.title}`} onChange={() => { dispatch({ type: 'task/toggle', id: t.id }); if (!t.completed) toast('Nice work! ✓'); }} />
-                  <div className="grow item-title truncate">{t.title}</div>
-                  <span className={cx('priority', t.priority)} />
-                </div>
-              ))}
-            </div>
-          )}
-          <ProgressBar value={tSummary.rate} color="mint" small />
-          {sunflower && <SunDeco kind="corner-flower" />}
-        </Card>
-
-        <Card className="stack habits-card">
-          <div className="card-title"><h2><Emo e="🌱" icon={IcSprout} tone="mint" />{' '}Habits today</h2><Link to="/habits" className="btn btn-ghost btn-sm">Open <ArrowRight size={14} /></Link></div>
-          {habitsToday.length === 0 ? <EmptyState compact art={<PlantArt />} title="No habits due today" /> : (
-            <div className="list home-list home-habits">
-              {habitsToday.map((h) => {
-                const done = isDoneOn(h, date);
-                return (
-                  <div key={h.id} className={cx('list-item')} style={{ padding: '9px 12px' }}>
-                    <CheckButton round checked={done} color={h.color} label={`Check in ${h.name}`} onChange={() => dispatch({ type: 'habit/toggleCheckIn', id: h.id, date: dateKey(date) })} />
-                    <span>{h.emoji}</span>
-                    <div className="grow item-title truncate">{h.name}</div>
-                    <span className="streak"><Flame size={14} /> {currentStreak(h, date)}</span>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-          {sunflower && <SunDeco kind="corner-leaves" />}
-        </Card>
-
-        <Card className="stack week-card">
-          {sunflower && <SunDeco kind="edge-bloom" />}
-          <div className="card-title"><h2><Emo e="📊" icon={IcChartColumn} tone="blue" />{' '}This week</h2><Link to="/stats/weekly" className="btn btn-ghost btn-sm">Stats <ArrowRight size={14} /></Link></div>
-          {sunflower ? <SunflowerWeek days={week.days} todayKey={dateKey(date)} /> : <MiniWeek days={week.days} todayKey={dateKey(date)} celestial={celestial} />}
-          {themed && (() => {
-            const due = week.days.reduce((n, d) => n + d.tasksDue, 0);
-            return (
-              <div className="week-done">
-                <span className="muted">Tasks done</span>
-                <ProgressBar value={due ? Math.min(100, (week.tasksCompleted / due) * 100) : 0} color="lavender" small />
-                <strong>{week.tasksCompleted} / {due}</strong>
-              </div>
-            );
-          })()}
-          {!sunflower && <div className="row-between" style={{ fontSize: 13 }}><span className="muted">Tasks done</span><strong>{week.tasksCompleted}</strong></div>}
-          <div className="row-between" style={{ fontSize: 13 }}><span className="muted">Habit check-ins</span><strong>{week.habitsDone}/{week.habitsDue}</strong></div>
-          <div className="row-between" style={{ fontSize: 13 }}><span className="muted">Avg. goal progress</span><strong>{week.averageGoalProgress}%</strong></div>
-        </Card>
-
+function ThisWeek() {
+  const ctx = useGrowthCtx();
+  const w = useWeek();
+  const goals = w.goals.inProgress.length;
+  return (
+    <Panel name="week" title="This week" icon={<Emo icon={ChartColumn} tone="blue" />} link="/statistics" linkText="Statistics">
+      <div className="week-grid">
+        <div><h3 className="mini-title"><i style={{ background: CH.task }} /> Tasks completed</h3><WeekBars days={w.days} today={ctx.today} /></div>
+        <div><h3 className="mini-title"><i style={{ background: CH.habit }} /> Habit consistency</h3><HabitDots days={w.days} today={ctx.today} /></div>
+        <dl className="week-facts">
+          <div><dt>Tasks done</dt><dd>{w.tasks.completed}</dd></div>
+          <div><dt>Check-ins</dt><dd>{w.habits.done}<small> of {w.habits.due}</small></dd></div>
+          <div><dt>Milestones reached</dt><dd>{w.goals.milestones.length}</dd></div>
+          <div><dt>Goals in motion</dt><dd>{goals}</dd></div>
+        </dl>
       </div>
-    </div>
+    </Panel>
   );
 }
 
-/** "Tomorrow · 10:00 AM", or "In 4 days · Dec 26 · All day" further out. */
-function deadlineMeta(key: string, time: string) {
-  const label = relativeDayLabel(key);
-  const day = parseKey(key).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-  return [label, !['Today', 'Tomorrow', day].includes(label) && day, time].filter(Boolean).join(' · ');
-}
-
-/** Sunflower Daylight's weekly chart: sage bars with their values, today in sunflower yellow. */
-function SunflowerWeek({ days, todayKey }: { days: { key: string; label: string; tasksCompleted: number; habitsDone: number; isFuture: boolean }[]; todayKey: string }) {
-  const max = Math.max(1, ...days.map((d) => d.tasksCompleted + d.habitsDone));
+function Customize({ onClose }: { onClose: () => void }) {
+  const { dashboard } = useSettings();
+  const setSetting = useAppStore((s) => s.setSetting);
+  const order = sectionOrder(dashboard.order);
+  const move = (i: number, by: -1 | 1) => {
+    const next = [...order];
+    [next[i], next[i + by]] = [next[i + by], next[i]];
+    void setSetting('dashboard', { ...dashboard, order: next });
+  };
   return (
-    <div className="sun-week" role="group" aria-label="Activity this week">
-      {days.map((d) => {
-        const v = d.tasksCompleted + d.habitsDone;
-        return (
-          <div key={d.key} className={cx('sun-day', d.key === todayKey && 'today', d.isFuture && 'future')} title={`${d.label}: ${v}`}>
-            <div className="sun-plot">
-              <span className="sun-value">{d.isFuture ? '' : v}</span>
-              <span className="sun-bar" style={{ height: `${Math.max(6, (v / max) * 72)}%` }} />
-            </div>
-            <span className="sun-label">{d.label.slice(0, 2)}</span>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-function MiniWeek({ days, todayKey, celestial }: { days: { key: string; label: string; tasksCompleted: number; habitsDone: number; isFuture: boolean }[]; todayKey?: string; celestial?: boolean }) {
-  const max = Math.max(1, ...days.map((d) => d.tasksCompleted + d.habitsDone));
-  return (
-    <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, height: 90 }} aria-label="Activity this week">
-      {days.map((d) => {
-        const v = d.tasksCompleted + d.habitsDone;
-        return (
-          <div key={d.key} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }} title={`${d.label}: ${v}`}>
-            <div style={{ width: '100%', height: 64, display: 'flex', alignItems: 'flex-end' }}>
-              <div style={{ width: '100%', height: `${Math.max(6, (v / max) * 100)}%`, borderRadius: 8, background: d.isFuture ? 'var(--surface-3)' : celestial ? (d.key === todayKey ? 'linear-gradient(180deg, #F3DC9F, #E8C987)' : 'linear-gradient(180deg, #DCD3F4, #C9BEEB)') : d.key === todayKey ? 'var(--cg-carnation)' : 'var(--cg-botanical)', transition: 'height 0.6s ease' }} />
-            </div>
-            <span style={{ fontSize: 11, color: d.key === todayKey ? 'var(--heading)' : 'var(--muted)', fontWeight: d.key === todayKey ? 800 : 700 }}>{d.label.slice(0, 2)}</span>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-function QuickTask({ onAdd }: { onAdd: (title: string) => void }) {
-  const [v, setV] = useState('');
-  return (
-    <form className="row" onSubmit={(e) => { e.preventDefault(); if (v.trim()) { onAdd(v.trim()); setV(''); } }}>
-      <input className="input" value={v} onChange={(e) => setV(e.target.value)} placeholder="Quick add for today…" aria-label="Quick add task" maxLength={300} />
-      <Button type="submit" variant="soft" disabled={!v.trim()} aria-label="Add task"><Plus size={15} /></Button>
-    </form>
+    <Modal open small onClose={onClose} title="Customize My Universe" footer={<><Button variant="ghost" onClick={() => setSetting('dashboard', { order: [...DASHBOARD_SECTIONS], hidden: [] })}>Reset</Button><Button onClick={onClose}>Done</Button></>}>
+      <ul className="customize-list">
+        {order.map((s, i) => (
+          <li key={s}>
+            <Star size={10} /><span className="grow">{SECTION_LABEL[s]}</span>
+            <IconButton small label={`Move ${SECTION_LABEL[s]} up`} disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp size={15} /></IconButton>
+            <IconButton small label={`Move ${SECTION_LABEL[s]} down`} disabled={i === order.length - 1} onClick={() => move(i, 1)}><ArrowDown size={15} /></IconButton>
+            <Switch label={`Show ${SECTION_LABEL[s]}`} checked={!dashboard.hidden.includes(s)} onChange={(on) => setSetting('dashboard', { ...dashboard, hidden: on ? dashboard.hidden.filter((x) => x !== s) : [...dashboard.hidden, s] })} />
+          </li>
+        ))}
+      </ul>
+    </Modal>
   );
 }

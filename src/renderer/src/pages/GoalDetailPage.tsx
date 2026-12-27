@@ -4,7 +4,7 @@ import { ArrowDown, ArrowLeft, ArrowUp, CalendarDays, CheckCircle2, Pencil, Plus
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { LinkedNotes } from './NotesPage';
-import { formatDay, relativeDayLabel } from '@shared/logic/dates';
+import { formatDay } from '@shared/logic/dates';
 import { countdown, liveMilestones, progressBreakdown } from '@shared/logic/goals';
 import { goalStanding, isNumberGoal } from '@shared/logic/growth';
 import type { Goal, Milestone, Task } from '@shared/types';
@@ -12,10 +12,12 @@ import { Countdown } from '../components/Countdown';
 import { toast } from '../components/Toast';
 import { Button, Card, CheckButton, EmptyState, Field, IconButton, Modal, ProgressBar, ProgressRing, cx } from '../components/ui';
 import { StatusBadge } from '../components/goals/GoalBits';
+import { LinkedDocuments, RelatedHabits, SubGoals } from '../components/goals/GoalFamily';
 import { GoalProgressCard } from '../components/goals/GoalProgressCard';
 import { newMilestone, newTask } from '../factories';
+import { dueLabel } from '../components/tasks/TaskRow';
 import { useGrowthCtx, useNow } from '../hooks/useNow';
-import { CloudStarArt } from '../illustrations';
+import { GoalsArt } from '../illustrations/cosmos';
 import { useData, useDispatch } from '../store/useAppStore';
 import { CategoryChip, GoalFormModal, PERIOD_LABEL, progressLabel, useDeleteGoal, useGoalCategories } from './GoalsPage';
 
@@ -43,12 +45,13 @@ export function GoalDetailPage() {
   if (!goal) {
     return (
       <div className="page">
-        <Card><EmptyState art={<CloudStarArt />} title="Goal not found" text="It may have been deleted for good."
+        <Card><EmptyState art={<GoalsArt />} title="Goal not found" text="It may have been deleted for good."
           action={<Link to="/goals" className="btn btn-soft"><ArrowLeft size={15} /> Back to goals</Link>} /></Card>
       </div>
     );
   }
 
+  const parent = goal.parentId ? goals.find((g) => g.id === goal.parentId && !g.deletedAt) : undefined;
   const cd = countdown(goal, now, tasks);
   const breakdown = progressBreakdown(goal, tasks);
   const milestones = liveMilestones(goal);
@@ -80,13 +83,14 @@ export function GoalDetailPage() {
   };
   const setStatus = (status: Goal['status']) => {
     dispatch({ type: 'goal/setStatus', id: goal.id, status });
-    if (status === 'completed') toast(`🎉 Yay! “${goal.title}” completed`);
+    if (status === 'completed') toast(`“${goal.title}” completed`);
   };
 
   return (
     <div className="page">
       <div className="row" style={{ marginBottom: 6 }}>
         <Link to="/goals" className="btn btn-ghost btn-sm"><ArrowLeft size={15} /> All goals</Link>
+        {parent && <Link to={`/goals/${parent.id}`} className="btn btn-ghost btn-sm">Part of {parent.emoji} {parent.title}</Link>}
       </div>
 
       {goal.deletedAt && (
@@ -100,13 +104,13 @@ export function GoalDetailPage() {
         <div className="row" style={{ alignItems: 'flex-start', gap: 16 }}>
           <div className="goal-emoji big">{goal.emoji ?? '🎯'}</div>
           <div className="grow" style={{ minWidth: 0 }}>
-            <h1 style={{ fontSize: 26 }}>{goal.title}</h1>
+            <h1>{goal.title}</h1>
             <div className="item-meta" style={{ marginTop: 6 }}>
               <CategoryChip category={cats.byId.get(goal.categoryId)} />
               <span className={cx('priority', goal.priority)}>{goal.priority} priority</span>
               {goal.period && <span className="chip">{PERIOD_LABEL[goal.period]}</span>}
               <StatusBadge standing={goalStanding(goal, data, ctx)} />
-              <span><CalendarDays size={12} style={{ verticalAlign: -1 }} /> {formatDay(goal.startDate)} → {formatDay(goal.deadline, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })}</span>
+              <span><CalendarDays size={12} style={{ verticalAlign: -1 }} /> {formatDay(goal.startDate, { month: 'short', day: 'numeric', year: 'numeric', timeZone: ctx.tz })} to {formatDay(goal.deadline, { timeZone: ctx.tz, month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })}</span>
             </div>
             {goal.description && <p className="soft" style={{ marginTop: 10 }}>{goal.description}</p>}
           </div>
@@ -125,10 +129,11 @@ export function GoalDetailPage() {
       </Card>
 
       <GoalProgressCard goal={goal} />
+      <SubGoals goal={goal} />
 
       {goal.progressMode === 'milestones' && !isNumberGoal(goal) && breakdown.parts.length > 0 && (
         <Card>
-          <div className="card-title"><h2><Emo e="📐" icon={IcRuler} tone="blue" />{' '}How progress is calculated</h2></div>
+          <div className="card-title"><h2><Emo icon={IcRuler} tone="blue" />{' '}How progress is calculated</h2></div>
           <table className="breakdown" aria-label="Progress breakdown">
             <thead><tr><th>Part</th><th>Weight</th><th>Done</th><th>Adds</th></tr></thead>
             <tbody>
@@ -148,7 +153,7 @@ export function GoalDetailPage() {
       )}
 
       <Card>
-        <div className="card-title"><h2><Emo e="🪜" icon={IcFlag} tone="gold" />{' '}Milestones</h2><span className="muted">{milestones.filter((m) => m.done).length}/{milestones.length} done</span></div>
+        <div className="card-title"><h2><Emo icon={IcFlag} tone="gold" />{' '}Milestones</h2><span className="muted">{milestones.filter((m) => m.done).length}/{milestones.length} done</span></div>
         {milestones.length === 0 && <p className="muted">No milestones yet. Break your goal into a few steps below.</p>}
         <div className="stack">
           {milestones.map((m, i) => {
@@ -163,8 +168,8 @@ export function GoalDetailPage() {
                     <div className="item-title">{m.title}</div>
                     <div className="item-meta">
                       <span>weight ×{m.weight ?? 1}</span>
-                      {m.dueDate && <span><CalendarDays size={12} style={{ verticalAlign: -1 }} /> {relativeDayLabel(m.dueDate)}</span>}
-                      {m.done && m.completedAt && <span>done {formatDay(m.completedAt)}</span>}
+                      {m.dueDate && <span><CalendarDays size={12} style={{ verticalAlign: -1 }} /> {dueLabel(m.dueDate, ctx.today)}</span>}
+                      {m.done && m.completedAt && <span>done {formatDay(m.completedAt, { month: 'short', day: 'numeric', year: 'numeric', timeZone: ctx.tz })}</span>}
                       {mTasks.length > 0 && <span>{mTasks.filter((t) => t.completed).length}/{mTasks.length} tasks</span>}
                       {m.description && <span className="truncate" style={{ maxWidth: 280 }}>· {m.description}</span>}
                     </div>
@@ -188,12 +193,15 @@ export function GoalDetailPage() {
       </Card>
 
       <Card>
-        <div className="card-title"><h2><Emo e="📋" icon={IcClipboardList} tone="mint" />{' '}General tasks</h2><span className="muted">Linked to this goal, not to a milestone</span></div>
+        <div className="card-title"><h2><Emo icon={IcClipboardList} tone="mint" />{' '}General tasks</h2><span className="muted">Linked to this goal, not to a milestone</span></div>
         <TaskList tasks={general} onAdd={(t) => addTask(t)} addLabel="Add general task" />
       </Card>
 
+      <RelatedHabits goal={goal} />
+
       <Card>
-        <LinkedNotes type="goal" id={goal.id} title="📝 Notes about this goal" />
+        <LinkedNotes type="goal" id={goal.id} title="Notes about this goal" />
+        <div className="card-split"><LinkedDocuments goal={goal} /></div>
       </Card>
 
       <GoalFormModal goal={goal} open={editing} onClose={() => setEditing(false)} />
@@ -204,6 +212,7 @@ export function GoalDetailPage() {
 
 function TaskList({ tasks, onAdd, addLabel }: { tasks: Task[]; onAdd: (title: string) => void; addLabel: string }) {
   const dispatch = useDispatch();
+  const ctx = useGrowthCtx();
   const [title, setTitle] = useState('');
   const sorted = [...tasks].sort((a, b) => Number(a.completed) - Number(b.completed) || a.order - b.order);
   const remove = (t: Task) => {
@@ -217,7 +226,7 @@ function TaskList({ tasks, onAdd, addLabel }: { tasks: Task[]; onAdd: (title: st
           {sorted.map((t) => (
             <div key={t.id} role="listitem" className={cx('list-item compact', t.completed && 'done')}>
               <CheckButton checked={t.completed} onChange={() => dispatch({ type: 'task/toggle', id: t.id })} label={t.completed ? `Mark “${t.title}” as not done` : `Complete “${t.title}”`} />
-              <div className="grow"><div className="item-title">{t.title}</div>{t.dueDate && <div className="item-meta">{relativeDayLabel(t.dueDate)}</div>}</div>
+              <div className="grow"><div className="item-title">{t.title}</div>{t.dueDate && <div className="item-meta">{dueLabel(t.dueDate, ctx.today)}</div>}</div>
               <div className="actions"><IconButton label={`Delete task ${t.title}`} danger small onClick={() => remove(t)}><Trash2 size={14} /></IconButton></div>
             </div>
           ))}

@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   AlertTriangle, ArchiveRestore, CloudOff, CloudUpload, Copy, Download, ExternalLink, Eye, FileText, FolderInput, FolderOpen, FolderPlus,
   HardDrive, Image as ImageIcon, Library as LibraryIcon, Pencil, RefreshCw, Search, ShieldCheck, Sheet, Presentation, Trash2, Upload,
+  X,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { Link } from 'react-router-dom';
@@ -18,7 +19,8 @@ import { api, isDesktop } from '../api';
 import { FolderFormModal, FolderSelect, FolderTree, folderPath, TagInput } from '../components/Knowledge';
 import { toast } from '../components/Toast';
 import { Button, Card, ConfirmDialog, EmptyState, Field, IconButton, Modal, TextInput, cx } from '../components/ui';
-import { NotesArt } from '../illustrations';
+import { useOpenParam } from '../hooks/useOpenParam';
+import { NotesArt } from '../illustrations/cosmos';
 import { useData, useDispatch } from '../store/useAppStore';
 
 const ACCEPT = SUPPORTED_EXTENSIONS.map((e) => `.${e}`).join(',');
@@ -56,6 +58,8 @@ export function LibraryPage() {
   const [busy, setBusy] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+
+  useOpenParam('doc', (id) => { const d = data.documents.find((x) => x.id === id); if (d) { setQuery(''); setTagFilter([]); setView(d.deletedAt ? { kind: 'bin' } : { kind: 'folder', id: d.folderId ?? null }); setSelId(id); } });
 
   useEffect(() => {
     api.library.info().then(setInfo);
@@ -136,7 +140,7 @@ export function LibraryPage() {
     <div className="page library-page" onDragOver={(e) => { if (view.kind === 'folder') { e.preventDefault(); setDragOver(true); } }} onDragLeave={() => setDragOver(false)} onDrop={onDrop}>
       <div className="page-header">
         <div>
-          <h1>Library <Emo e="📚" /></h1>
+          <h1>Library <Emo /></h1>
           <p className="row" style={{ gap: 6 }}>
             <HardDrive size={14} />
             <span className="truncate" title={info?.root}>{info ? (info.backend === 'filesystem' ? info.root : 'Stored in this browser') : '…'}</span>
@@ -277,6 +281,20 @@ export function LibraryPage() {
   );
 }
 
+function DocGoals({ doc }: { doc: LibraryDocument }) {
+  const { goals } = useData();
+  const dispatch = useDispatch();
+  const ids = doc.goalIds ?? [];
+  const set = (goalIds: string[]) => dispatch({ type: 'document/setGoals', id: doc.id, goalIds });
+  const free = goals.filter((g) => !g.deletedAt && !ids.includes(g.id));
+  return (
+    <div className="row wrap" style={{ gap: 6 }}>
+      {goals.filter((g) => ids.includes(g.id)).map((g) => <span key={g.id} className={cx('chip link-chip', g.deletedAt && 'gone')}><Link to={`/goals/${g.id}`} className="goal-link">{g.emoji} {g.title}</Link><button type="button" aria-label={`Unlink ${g.title}`} onClick={() => set(ids.filter((x) => x !== g.id))}><X size={12} /></button></span>)}
+      {free.length > 0 && <select className="select select-sm" aria-label="Link to a goal" value="" onChange={(e) => e.target.value && set([...ids, e.target.value])}><option value="">Link to a goal</option>{free.map((g) => <option key={g.id} value={g.id}>{g.title}</option>)}</select>}
+    </div>
+  );
+}
+
 function DocDetails({ doc, folders, onRename, onMove, onSync, onCancelSync, tagSuggestions }: {
   doc: LibraryDocument; folders: DocFolder[]; onRename: () => void; onMove: (m: 'move' | 'copy') => void; onSync: () => void; onCancelSync: () => void; tagSuggestions: string[];
 }) {
@@ -329,6 +347,7 @@ function DocDetails({ doc, folders, onRename, onMove, onSync, onCancelSync, tagS
         <div className="note-prop"><span className="eyebrow">Tags</span>
           <TagInput tags={doc.tags} suggestions={tagSuggestions} label="File tags" onChange={(t) => dispatch({ type: 'document/setTags', id: doc.id, tags: t })} />
         </div>
+        <div className="note-prop"><span className="eyebrow">Goals</span><DocGoals doc={doc} /></div>
         <div className="note-prop"><span className="eyebrow">Cloud</span>
           <div className="row wrap" style={{ gap: 8 }}>
             <span className={cx('sync-badge', `s-${doc.storageStatus}`)}>{STATUS_LABEL[doc.storageStatus].label}</span>
@@ -359,7 +378,7 @@ function DocDetails({ doc, folders, onRename, onMove, onSync, onCancelSync, tagS
       {live && !doc.missingSince && (
         <Button size="sm" variant="ghost" onClick={async () => {
           const r = await api.library.verify(doc.id);
-          setVerify(!r.ok ? r.error : r.matches ? '✅ The file matches its checksum.' : '⚠️ The file has changed since it was imported (checksum differs).');
+          setVerify(!r.ok ? r.error : r.matches ? 'The file matches its checksum.' : 'The file has changed since it was imported (checksum differs).');
         }}><ShieldCheck size={14} /> Verify checksum</Button>
       )}
       {verify && <p role="status" style={{ fontSize: 13 }}>{verify}</p>}

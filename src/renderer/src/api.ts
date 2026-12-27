@@ -202,7 +202,7 @@ export function createBrowserApi(idb: IdbStore | null = IdbStore.available() ? n
       importCopy: async (file, folderId) => { await library.importFiles([file], folderId); },
       download: (name, text) => download(name, text),
       appearance: {
-        get: () => ({ palette: settings.appearance?.palette ?? 'classic', mode: settings.theme, updatedAt: settings.appearance?.updatedAt ?? null }),
+        get: () => ({ palette: settings.appearance?.palette ?? 'cosmic', mode: settings.theme, updatedAt: settings.appearance?.updatedAt ?? null }),
         apply: (a) => {
           writeSettings({ ...settings, theme: a.mode, appearance: { palette: a.palette, updatedAt: a.updatedAt } });
         },

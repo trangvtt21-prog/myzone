@@ -124,7 +124,7 @@ export function SyncCard() {
         <ConfirmDialog open={consent} title="Copy your data to your private cloud account?" confirmLabel="Yes, start syncing"
           message={<>Your data on this device will be uploaded to <b>{st.url}</b> under <b>{st.email}</b>, and kept in step with your other devices. Only you can read it (row-level security). Library files stay on this device unless you choose them in the Library. You can stop at any time, and delete the cloud copy.</>}
           onCancel={() => setConsent(false)}
-          onConfirm={() => { setConsent(false); void run(async () => say(await api.sync.enable(), 'Sync is on ☁️')); }} />
+          onConfirm={() => { setConsent(false); void run(async () => say(await api.sync.enable(), 'Sync is on')); }} />
         {disconnectDialog()}
       </Card>
     );

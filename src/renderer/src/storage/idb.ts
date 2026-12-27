@@ -6,17 +6,18 @@
 //           the same tables as the SQLite database on Windows
 //   v3 (Phase 6): cloud sync bookkeeping – sync_state, sync_parked, sync_fail,
 //           sync_conflicts, sync_history (same roles as the SQLite sync tables)
-//   v4 (app 2.0): goal_progress, activity_log, reviews
+//   v4: goal_progress, activity_log, reviews
+//   v5: countdowns
 // Used by the browser build (and a future mobile/PWA build); the desktop app
 // keeps its data in files instead.
 
 export const DB_NAME = 'myzone';
-export const DB_VERSION = 4;
+export const DB_VERSION = 5;
 export const SYNC_STORES = ['sync_state', 'sync_parked', 'sync_fail', 'sync_conflicts', 'sync_history'] as const;
 export type SyncStoreName = (typeof SYNC_STORES)[number];
 export type StoreName = 'kv' | 'blobs' | 'meta' | TableName | SyncStoreName;
 
-import { TABLES, V5_TABLES, type TableName } from '@shared/storage/rows';
+import { TABLES, V5_TABLES, V6_TABLES, type TableName } from '@shared/storage/rows';
 
 /** Versioned upgrades: each step only adds stores, never drops data. */
 export function upgradeIdb(db: IDBDatabase, oldVersion: number) {
@@ -30,7 +31,7 @@ export function upgradeIdb(db: IDBDatabase, oldVersion: number) {
     s.createIndex('deleted_at', 'deleted_at');
   };
   if (oldVersion < 2) {
-    for (const t of TABLES) if (!(V5_TABLES as readonly string[]).includes(t)) createTable(t);
+    for (const t of TABLES) if (!([...V5_TABLES, ...V6_TABLES] as readonly string[]).includes(t)) createTable(t);
     db.createObjectStore('meta');
   }
   if (oldVersion < 3) {
@@ -41,6 +42,7 @@ export function upgradeIdb(db: IDBDatabase, oldVersion: number) {
     db.createObjectStore('sync_history', { keyPath: 'id', autoIncrement: true });
   }
   if (oldVersion < 4) for (const t of V5_TABLES) createTable(t);
+  if (oldVersion < 5) for (const t of V6_TABLES) createTable(t);
 }
 
 export class IdbStore {

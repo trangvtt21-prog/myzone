@@ -7,7 +7,7 @@ import { Emo } from '../components/Emo';
 import { GoalsNav, MonthPicker, QuickProgress, StatusBadge } from '../components/goals/GoalBits';
 import { Button, Card, EmptyState, ProgressBar } from '../components/ui';
 import { useGrowthCtx } from '../hooks/useNow';
-import { CloudStarArt } from '../illustrations';
+import { GoalsArt } from '../illustrations/cosmos';
 import { dayName, monthName, NO_DATA, percent, signed, withUnit } from '../lib/fmt';
 import { useData } from '../store/useAppStore';
 import { GoalFormModal, PERIOD_LABEL } from './GoalsPage';
@@ -28,12 +28,12 @@ export function MonthlyGoalsPage() {
   return (
     <div className="page">
       <div className="page-header">
-        <div><h1>Monthly Goals <Emo e="🌿" /></h1><p>Small steps for this month, and how they add up.</p></div>
+        <div><h1>Monthly Goals <Emo /></h1><p>Small steps for this month, and how they add up.</p></div>
         <div className="row wrap"><MonthPicker value={month} onChange={(m) => setParams({ m })} /><Button onClick={() => setForm({ goal: null })}><Plus size={16} /> New monthly goal</Button></div>
       </div>
       <GoalsNav />
       <Card>
-        <div className="card-title"><h2><Emo e="🌻" icon={CalendarDays} tone="gold" />{' '}{monthName(month, { month: 'long' })} in your bigger goals</h2></div>
+        <div className="card-title"><h2><Emo icon={CalendarDays} tone="gold" />{' '}{monthName(month, { month: 'long' })} in your bigger goals</h2></div>
         {long.length === 0 ? <p className="muted">No goal has a plan for this month. Open an annual goal and choose Edit to give each month its own target.</p> : (
           <div className="stack">
             {long.map((g) => {
@@ -56,8 +56,8 @@ export function MonthlyGoalsPage() {
         )}
       </Card>
       <Card>
-        <div className="card-title"><h2><Emo e="🌱" icon={CalendarDays} tone="mint" />{' '}Goals just for {monthName(month, { month: 'long' })}</h2></div>
-        {own.length === 0 ? <EmptyState compact art={<CloudStarArt />} title="No monthly goals yet" text="A monthly, weekly or daily goal that runs in this month shows up here." /> : (
+        <div className="card-title"><h2><Emo icon={CalendarDays} tone="mint" />{' '}Goals just for {monthName(month, { month: 'long' })}</h2></div>
+        {own.length === 0 ? <EmptyState compact art={<GoalsArt />} title="No monthly goals yet" text="A monthly, weekly or daily goal that runs in this month shows up here." /> : (
           <div className="stack">
             {own.map((g) => {
               const s = goalStanding(g, data, asOf);

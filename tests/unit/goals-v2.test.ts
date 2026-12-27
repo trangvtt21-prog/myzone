@@ -30,7 +30,7 @@ describe('default data', () => {
   it('has the six default goal categories in order', () => {
     const d = createEmptyData();
     expect(d.schemaVersion).toBe(SCHEMA_VERSION);
-    expect(d.goalCategories.map((c) => c.name)).toEqual(['Learning', 'Career & Work', 'Personal Growth', 'Health & Lifestyle', 'Faith & Community', 'Finance']);
+    expect(d.goalCategories.map((c) => c.name)).toEqual(['Learning', 'Career', 'Personal', 'Health & Lifestyle', 'Faith & Community', 'Finance']);
   });
 });
 

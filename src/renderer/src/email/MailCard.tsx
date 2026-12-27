@@ -45,7 +45,7 @@ export function MailCard() {
               <p className="muted" style={{ fontSize: 12.5, margin: '6px 0 0' }}>Add the {p === 'google' ? 'Google' : 'Microsoft'} app id under Connected calendars first.</p>
             ) : (
               <>
-                {p === 'google' && !info.backendReady && <p className="muted" style={{ fontSize: 12.5 }}>⚠️ {info.backendHint}</p>}
+                {p === 'google' && !info.backendReady && <p className="muted" style={{ fontSize: 12.5 }}>{info.backendHint}</p>}
                 {conns.map((c) => (
                   <div key={c.id} className="cal-conn row-between wrap" data-testid="mail-connection">
                     <div><b>{c.email ?? 'Connected account'}</b>{c.needsReconnect && <span className="chip st-cancelled" style={{ marginLeft: 6 }}>needs reconnect</span>}

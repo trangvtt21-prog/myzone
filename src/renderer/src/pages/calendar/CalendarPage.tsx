@@ -1,6 +1,6 @@
 import { Emo } from '../../components/Emo';
 import { Search as IcSearch } from 'lucide-react';
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Filter, FolderCog, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Filter, FolderCog, Pencil, Plus, Repeat2, Search, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { nanoid } from 'nanoid';
 import { CAL_SOURCES, calendarItems, compareItems, itemsOnDay, minutesIntoDay, monthGridKeys, wallAt, weekKeys, type CalFilter, type CalItem, type CalSource, type CalStatus } from '@shared/logic/calendar';
@@ -8,15 +8,19 @@ import { addDaysKey, daysBetweenKeys, instantToWall, parseWall, todayKeyIn, wall
 import { EVENT_STATUSES, PASTEL_COLORS } from '@shared/schema';
 import type { CalendarEvent, EventCategory } from '@shared/types';
 import { toast } from '../../components/Toast';
-import { Button, Card, ColorPicker, IconButton, Modal, Segmented, cx } from '../../components/ui';
+import { Button, Card, ColorPicker, EmptyState, IconButton, Modal, Segmented, cx } from '../../components/ui';
 import { useNow } from '../../hooks/useNow';
+import { useOpenParam } from '../../hooks/useOpenParam';
+import { TasksArt } from '../../illustrations/cosmos';
 import { useData, useDispatch } from '../../store/useAppStore';
 import { EventDetailModal } from './EventDetail';
 import { EventFormModal, type EventDraft } from './EventForm';
-import { ItemChip, canDrag, colorProps, formatDateKey, formatTime, useCalendarSettings, useEventCategories, zoneLabel } from './shared';
+import { ItemChip, canDrag, colorProps, formatDateKey, itemColor, formatTime, useCalendarSettings, useEventCategories, zoneLabel } from './shared';
 import { FromEmailButton } from '../../email/EmailImport';
 
-type View = 'month' | 'week' | 'day';
+type View = 'month' | 'week' | 'day' | 'agenda';
+/** Days listed in the agenda. */
+const AGENDA_DAYS = 30;
 const HOUR_PX = 48;
 const STATUS_OPTIONS: { value: CalStatus; label: string }[] = [
   ...EVENT_STATUSES.map((s) => ({ value: s as CalStatus, label: s[0].toUpperCase() + s.slice(1) })),
@@ -49,7 +53,7 @@ export function CalendarPage() {
   }), [sources, hiddenCats, statuses, cats.byId]);
 
   const [y, m] = cursor.split('-').map(Number);
-  const days = view === 'month' ? monthGridKeys(y, m, cal.weekStartsOn) : view === 'week' ? weekKeys(cursor, cal.weekStartsOn) : [cursor];
+  const days = view === 'month' ? monthGridKeys(y, m, cal.weekStartsOn) : view === 'week' ? weekKeys(cursor, cal.weekStartsOn) : view === 'agenda' ? Array.from({ length: AGENDA_DAYS }, (_, i) => addDaysKey(cursor, i)) : [cursor];
   const items = useMemo(() => calendarItems(data, days[0], days[days.length - 1], tz, filter), [data, days[0], days[days.length - 1], tz, filter]);
   const searchResults = useMemo(() => (search.trim()
     ? calendarItems(data, addDaysKey(today, -365), addDaysKey(today, 365), tz, { ...filter, search }).filter((it) => it.source !== 'habit').slice(0, 200)
@@ -59,6 +63,7 @@ export function CalendarPage() {
   const step = (dir: -1 | 1) => {
     if (view === 'day') setCursor(addDaysKey(cursor, dir));
     else if (view === 'week') setCursor(addDaysKey(cursor, 7 * dir));
+    else if (view === 'agenda') setCursor(addDaysKey(cursor, AGENDA_DAYS * dir));
     else {
       const total = (y * 12 + (m - 1)) + dir;
       setCursor(`${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, '0')}-01`);
@@ -66,8 +71,12 @@ export function CalendarPage() {
   };
   const title = view === 'month'
     ? new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' })
+    : view === 'agenda' ? `${formatDateKey(days[0], { month: 'short', day: 'numeric' })} – ${formatDateKey(days[days.length - 1], { month: 'short', day: 'numeric', year: 'numeric' })}`
     : view === 'week' ? `${formatDateKey(days[0], { month: 'short', day: 'numeric' })} – ${formatDateKey(days[6], { month: 'short', day: 'numeric', year: 'numeric' })}`
       : formatDateKey(cursor, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+
+  useOpenParam('date', (d) => { if (/^\d{4}-\d{2}-\d{2}$/.test(d)) { setCursor(d); if (view !== 'month') setView('day'); } });
+  useOpenParam('new', () => newAt(today, 9 * 60));
 
   // ----- create / edit -----
   const newAt = (dayKey: string, minutes?: number) => {
@@ -94,8 +103,11 @@ export function CalendarPage() {
     const it = byKey(ev.dataTransfer.getData('text/x-cal-item'));
     if (!it || !canDrag(it)) return;
     if (it.source === 'task') {
-      // Moving a task only changes its due date. The task itself is never copied or deleted.
-      if (it.startKey !== dayKey) dispatch({ type: 'task/update', id: it.refId, patch: { dueDate: dayKey } });
+      // Moving a task only changes when it is due. The task itself is never copied or deleted.
+      const time = minutes === undefined ? undefined : `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+      // A drop on the time grid sets the time, one on the all-day row clears it, a month cell keeps it.
+      const dueTime = time ?? (view === 'month' ? undefined : null);
+      if (it.startKey !== dayKey || dueTime !== undefined) dispatch({ type: 'task/update', id: it.refId, patch: { dueDate: dayKey, ...(dueTime !== undefined ? { dueTime } : {}) } });
       return;
     }
     const e = it.event!;
@@ -147,8 +159,8 @@ export function CalendarPage() {
     <div className="page calendar-page">
       <div className="page-header">
         <div>
-          <h1>Calendar <Emo e="📅" /></h1>
-          <p>Events, task due dates, goal deadlines and habits in one place · {zoneLabel(tz)}</p>
+          <h1>Calendar <Emo /></h1>
+          <p>Events, due dates, goals and habits together. Times are in {zoneLabel(tz)}.</p>
         </div>
         <div className="row wrap">
           <Button variant="ghost" onClick={() => setManaging(true)}><FolderCog size={16} /> Categories</Button>
@@ -169,7 +181,7 @@ export function CalendarPage() {
           <input className="input" type="search" aria-label="Search events" placeholder="Search events, tasks, goals…" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
         <Button variant={activeFilters ? 'soft' : 'ghost'} size="sm" onClick={() => setShowFilters((s) => !s)} aria-expanded={showFilters}><Filter size={14} /> Filters{activeFilters ? ` (${activeFilters})` : ''}</Button>
-        <Segmented label="Calendar view" value={view} onChange={setView} options={[{ value: 'month', label: 'Month' }, { value: 'week', label: 'Week' }, { value: 'day', label: 'Day' }]} />
+        <Segmented label="Calendar view" value={view} onChange={setView} options={[{ value: 'month', label: 'Month' }, { value: 'week', label: 'Week' }, { value: 'day', label: 'Day' }, { value: 'agenda', label: 'Agenda' }]} />
       </Card>
 
       {showFilters && (
@@ -189,7 +201,7 @@ export function CalendarPage() {
 
       {search.trim() ? (
         <Card>
-          <div className="card-title"><h2><Emo e="🔎" icon={IcSearch} tone="blue" />{' '}{searchResults.length} result{searchResults.length === 1 ? '' : 's'}</h2><span className="muted">past and next 12 months</span></div>
+          <div className="card-title"><h2><Emo icon={IcSearch} tone="blue" />{' '}{searchResults.length} result{searchResults.length === 1 ? '' : 's'}</h2><span className="muted">past and next 12 months</span></div>
           {searchResults.length === 0 ? <p className="muted">Nothing found.</p> : (
             <div className="list" role="list" aria-label="Search results">
               {searchResults.map((it) => (
@@ -205,6 +217,8 @@ export function CalendarPage() {
       ) : view === 'month' ? (
         <MonthView days={days} month={m} today={today} items={items} tz={tz} cats={cats.byId}
           onOpen={setDetail} onNew={(k) => newAt(k, 9 * 60)} onDrop={drop} onMore={(k) => { setCursor(k); setView('day'); }} />
+      ) : view === 'agenda' ? (
+        <Agenda days={days} today={today} items={items} tz={tz} cats={cats.byId} onOpen={setDetail} onNew={(k) => newAt(k, 9 * 60)} />
       ) : (
         <TimeGrid days={days} today={today} now={now} items={items} tz={tz} cats={cats.byId}
           onOpen={setDetail} onNew={newAt} onDrop={drop} />
@@ -246,7 +260,7 @@ function MonthView({ days, month, today, items, tz, cats, onOpen, onNew, onDrop,
               {rest.length > 3 && <button type="button" className="cal-more" onClick={(e) => { e.stopPropagation(); onMore(k); }}>+{rest.length - 3} more</button>}
               {habits.length > 0 && (
                 <button type="button" className="cal-habits" onClick={(e) => { e.stopPropagation(); onMore(k); }} title={habits.map((h) => h.title).join(', ')}>
-                  🌱 {habits.filter((h) => h.status === 'done').length}/{habits.length} habits
+                  {habits.filter((h) => h.status === 'done').length}/{habits.length} habits
                 </button>
               )}
             </div>
@@ -254,6 +268,30 @@ function MonthView({ days, month, today, items, tz, cats, onOpen, onNew, onDrop,
         })}
       </div>
     </div>
+  );
+}
+
+// ---------------- Agenda ----------------
+
+function Agenda({ days, today, items, tz, cats, onOpen, onNew }: { days: string[]; today: string; items: CalItem[]; tz: string; cats: Map<string, EventCategory>; onOpen: (it: CalItem) => void; onNew: (k: string) => void }) {
+  const rows = days.map((k) => ({ k, list: itemsOnDay(items, k).filter((i) => i.source !== 'habit').sort(compareItems), habits: itemsOnDay(items, k).filter((i) => i.source === 'habit') })).filter((r) => r.list.length > 0 || r.k === today);
+  if (!rows.some((r) => r.list.length || r.habits.length)) return <Card><EmptyState art={<TasksArt />} title="Nothing planned in these days" action={<Button variant="soft" onClick={() => onNew(days[0])}><Plus size={15} /> New event</Button>} /></Card>;
+  return (
+    <Card className="agenda">
+      {rows.map(({ k, list, habits }) => (
+        <section key={k} className={cx('agenda-day', k === today && 'today')} aria-label={formatDateKey(k, { weekday: 'long', month: 'long', day: 'numeric' })}>
+          <button type="button" className="agenda-date" onClick={() => onNew(k)} title="Add an event on this day"><strong>{Number(k.slice(8))}</strong><span>{formatDateKey(k, { weekday: 'short' })}<br />{formatDateKey(k, { month: 'short' })}</span></button>
+          <div className="agenda-items">
+            {list.length === 0 && <p className="muted">Nothing planned today.</p>}
+            {list.map((it) => {
+              const cp = colorProps(itemColor(it, cats));
+              return <button key={it.key} type="button" className={cx('agenda-item', cp.className, `st-${it.status}`)} style={cp.style} onClick={() => onOpen(it)}><span className="agenda-time">{it.allDay ? 'All day' : formatTime(it.startMs!, tz)}</span><span className="cal-title grow">{it.title}</span><span className="muted">{CAL_SOURCES.find((s) => s.value === it.source)?.label.replace(/s$/, '')}</span></button>;
+            })}
+            {habits.length > 0 && <p className="muted agenda-habits">{habits.filter((h) => h.status === 'done').length} of {habits.length} habits: {habits.map((h) => h.title).join(', ')}</p>}
+          </div>
+        </section>
+      ))}
+    </Card>
   );
 }
 
@@ -349,7 +387,7 @@ function TimeGrid({ days, today, now, items, tz, cats, onOpen, onNew, onDrop }: 
                       onDragStart={(e) => { e.dataTransfer.setData('text/x-cal-item', it.key); e.dataTransfer.effectAllowed = 'move'; }}
                       onClick={(e) => { e.stopPropagation(); onOpen(it); }} title={it.title}>
                       <span className="cal-time">{formatTime(it.startMs!, tz)}{it.endMs !== it.startMs ? `–${formatTime(it.endMs!, tz)}` : ''}</span>
-                      <span className="cal-title">{it.recurring ? '🔁 ' : ''}{it.title}</span>
+                      <span className="cal-title">{it.title}{it.recurring && <Repeat2 size={11} aria-label="repeats" />}</span>
                     </button>
                   );
                 })}

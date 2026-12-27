@@ -4,6 +4,7 @@ import type {
   milestoneSchema, noteSchema, goalCategorySchema, migrationLogEntrySchema,
   eventCategorySchema, eventSchema, externalEventSchema, recurrenceSchema, reminderSchema, eventDocumentSchema, settingsSchema, noteLinkSchema, noteFolderSchema, docFolderSchema, documentSchema, STORAGE_STATUSES, taskSchema, PASTEL_COLORS, PRIORITIES, THEME_PALETTES, appearanceSchema,
   goalProgressSchema, activityLogSchema, reviewSchema, GOAL_PERIODS, MANUAL_STATUSES,
+  countdownSchema, COUNTDOWN_ART, subtaskSchema, taskRepeatSchema, TASK_STATUSES, DASHBOARD_SECTIONS,
 } from './schema';
 
 export type ID = string;
@@ -42,6 +43,12 @@ export type NoteFolder = z.infer<typeof noteFolderSchema>;
 export type DocFolder = z.infer<typeof docFolderSchema>;
 export type LibraryDocument = z.infer<typeof documentSchema>;
 export type StorageStatus = (typeof STORAGE_STATUSES)[number];
+export type Countdown = z.infer<typeof countdownSchema>;
+export type CountdownArt = (typeof COUNTDOWN_ART)[number];
+export type Subtask = z.infer<typeof subtaskSchema>;
+export type TaskRepeat = z.infer<typeof taskRepeatSchema>;
+export type TaskStatus = (typeof TASK_STATUSES)[number];
+export type DashboardSection = (typeof DASHBOARD_SECTIONS)[number];
 export type AppData = z.infer<typeof appDataSchema>;
 export type Settings = z.infer<typeof settingsSchema>;
 export type WindowState = Settings['windows']['dashboard'];

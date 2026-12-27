@@ -16,6 +16,7 @@ export class SettingsService {
       ...this.store.store,
       appearance: { ...DEFAULT_SETTINGS.appearance, ...(this.store.store.appearance ?? {}) },
       widget: { ...DEFAULT_SETTINGS.widget, ...(this.store.store.widget ?? {}) },
+      dashboard: { ...DEFAULT_SETTINGS.dashboard, ...(this.store.store.dashboard ?? {}) },
       calendar: { ...DEFAULT_SETTINGS.calendar, ...(this.store.store.calendar ?? {}) },
       library: { ...DEFAULT_SETTINGS.library, ...(this.store.store.library ?? {}) },
       windows: { ...DEFAULT_SETTINGS.windows, ...(this.store.store.windows ?? {}) },

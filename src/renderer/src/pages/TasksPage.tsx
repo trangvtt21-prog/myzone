@@ -1,47 +1,53 @@
-import { Emo } from '../components/Emo';
-import { Hourglass as IcHourglass, TriangleAlert as IcTriangleAlert, Trophy as IcTrophy } from 'lucide-react';
-import { CalendarDays, GripVertical, Pencil, Plus, Settings2, Trash2 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { ArrowDownUp, Plus, Search, Settings2, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { FALLBACK_CATEGORY_ID } from '@shared/defaults';
-import { dateKey, relativeDayLabel } from '@shared/logic/dates';
-import { filterTasks, isOverdue, nextOrder, sortTasks, todayTaskSummary, type TaskFilter } from '@shared/logic/tasks';
-import type { Category, PastelColor, Priority, Task } from '@shared/types';
+import { inView, nextOrder, queryTasks, sortTasks, TASK_VIEWS, todaySummary, type TaskQuery, type TaskSort, type TaskView } from '@shared/logic/tasks';
+import { TASK_STATUSES } from '@shared/schema';
+import type { Category, PastelColor, Priority, Task, TaskStatus } from '@shared/types';
+import { Emo } from '../components/Emo';
+import { TASK_STATUS_LABEL, TaskForm } from '../components/tasks/TaskForm';
+import { TaskRow } from '../components/tasks/TaskRow';
 import { toast } from '../components/Toast';
-import {
-  Button, Card, CheckButton, ColorPicker, ConfirmDialog, EmptyState, Field, IconButton, Modal, ProgressRing, Segmented, cx, tint,
-} from '../components/ui';
-import { newCategory, newTask } from '../factories';
-import { useToday } from '../hooks/useNow';
-import { ClipboardArt } from '../illustrations';
-import { useData, useDispatch } from '../store/useAppStore';
+import { Button, Card, ColorPicker, ConfirmDialog, EmptyState, IconButton, Modal, ProgressBar, cx } from '../components/ui';
 import { FromEmailButton } from '../email/EmailImport';
+import { newCategory, newTask } from '../factories';
+import { useGrowthCtx } from '../hooks/useNow';
+import { useOpenParam } from '../hooks/useOpenParam';
+import { TasksArt } from '../illustrations/cosmos';
+import { useData, useDispatch, useSettings } from '../store/useAppStore';
+import { useUi } from '../store/useUi';
+
+const VIEW_LABEL: Record<TaskView, string> = { today: 'Today', upcoming: 'Upcoming', week: 'This week', all: 'All', overdue: 'Overdue', completed: 'Completed' };
+const EMPTY: Record<TaskView, [string, string]> = {
+  today: ['Nothing due today', 'Add a task above, or look at what is coming up.'], upcoming: ['Nothing coming up', 'Tasks with a later due date appear here.'], week: ['A clear week', 'Tasks due this week appear here.'],
+  all: ['Your list is empty', 'Add your first task above.'], overdue: ['Nothing is late', 'You are up to date.'], completed: ['Nothing completed yet', 'Finished tasks are kept here.'],
+};
 
 export function TasksPage() {
   const { tasks, categories, goals } = useData();
   const dispatch = useDispatch();
-  const today = useToday();
-  const [filter, setFilter] = useState<TaskFilter>('all');
-  const [categoryId, setCategoryId] = useState<string | null>(null);
+  const day = useGrowthCtx();
+  const { weekStartsOn } = useSettings();
+  const ctx = useMemo(() => ({ ...day, weekStartsOn }), [day, weekStartsOn]);
+  const setUi = useUi((s) => s.set);
+  const [q, setQ] = useState<TaskQuery>({ view: 'today', sort: 'manual' });
+  const patch = (p: Partial<TaskQuery>) => setQ((cur) => ({ ...cur, ...p }));
+  const [showFilters, setShowFilters] = useState(false);
   const [editing, setEditing] = useState<Task | null>(null);
   const [managing, setManaging] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const [dragId, setDragId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
+  useOpenParam('open', (id) => { const t = tasks.find((x) => x.id === id); if (t) { patch({ view: inView(t, q.view, ctx) ? q.view : 'all' }); setEditing(t); } });
 
-  const list = useMemo(() => sortTasks(filterTasks(tasks, filter, categoryId)), [tasks, filter, categoryId, today]); // eslint-disable-line react-hooks/exhaustive-deps
-  const summary = todayTaskSummary(tasks);
+  const list = useMemo(() => queryTasks(tasks, q, ctx), [tasks, q, ctx]);
+  const count = useMemo(() => Object.fromEntries(TASK_VIEWS.map((v) => [v, tasks.filter((t) => inView(t, v, ctx) && (v === 'completed' || v === 'all' || !t.completed)).length])) as Record<TaskView, number>, [tasks, ctx]);
+  const day0 = todaySummary(tasks, ctx);
+  const tags = useMemo(() => [...new Set(tasks.flatMap((t) => t.tags ?? []))].sort(), [tasks]);
   const catById = new Map(categories.map((c) => [c.id, c]));
-  const completedCount = tasks.filter((t) => t.completed).length;
-
-  const toggle = (t: Task) => {
-    dispatch({ type: 'task/toggle', id: t.id });
-    if (!t.completed) toast('Nice work! ✓');
-  };
-  const remove = (t: Task) => {
-    dispatch({ type: 'task/delete', id: t.id });
-    toast('Task deleted', { actionLabel: 'Undo', onAction: () => dispatch({ type: 'task/add', task: t }) });
-  };
+  const goalById = new Map(goals.map((g) => [g.id, g]));
+  const filters = [q.categoryId, q.priority, q.status, q.tag, q.goalId].filter(Boolean).length;
+  const canDrag = q.sort === 'manual' && q.view !== 'completed';
 
   const onDrop = (targetId: string) => {
     if (!dragId || dragId === targetId) return;
@@ -56,97 +62,71 @@ export function TasksPage() {
   return (
     <div className="page">
       <div className="page-header">
-        <div>
-          <h1>To-do <Emo e="✅" /></h1>
-          <p>Small steps, every day.</p>
-        </div>
-        <div className="row wrap"><FromEmailButton target="task" /></div>
+        <div><h1>To-do <Emo /></h1><p>{day0.total ? `${day0.done} of ${day0.total} done today` : 'Nothing due today'}{day0.overdue ? `, ${day0.overdue} overdue` : ''}</p></div>
+        <div className="row wrap"><FromEmailButton target="task" /><Button onClick={() => setUi({ quickTask: {} })}><Plus size={16} /> New task</Button></div>
       </div>
-
-      <div className="grid grid-4" style={{ marginBottom: 18 }}>
-        <Card color="mint" className="stat-tile"><ProgressRing value={summary.rate} color="mint" size={54} stroke={7} /><div><div className="stat-value">{summary.done}/{summary.total}</div><div className="stat-label">Done today</div></div></Card>
-        <Card color="pink" className="stat-tile"><div className="stat-icon"><Emo e="⏳" icon={IcHourglass} tone="blue" /></div><div><div className="stat-value">{summary.pending}</div><div className="stat-label">Left for today</div></div></Card>
-        <Card color="peach" className="stat-tile"><div className="stat-icon"><Emo e="⚠️" icon={IcTriangleAlert} tone="peach" /></div><div><div className="stat-value">{summary.overdue}</div><div className="stat-label">Overdue</div></div></Card>
-        <Card color="lavender" className="stat-tile"><div className="stat-icon"><Emo e="🏆" icon={IcTrophy} tone="gold" /></div><div><div className="stat-value">{completedCount}</div><div className="stat-label">Completed all time</div></div></Card>
-      </div>
+      {day0.total > 0 && <div className="day-progress"><ProgressBar value={day0.rate ?? 0} color="cream" small /></div>}
 
       <Card className="stack" style={{ gap: 16 }}>
-        <QuickAdd categories={categories} defaultCategory={categoryId} onAdd={(t) => dispatch({ type: 'task/add', task: { ...t, order: nextOrder(tasks) } })} />
+        <QuickAdd categories={categories} defaultCategory={q.categoryId ?? null} onAdd={(t) => dispatch({ type: 'task/add', task: { ...t, order: nextOrder(tasks) } })} onDetails={(quickTask) => setUi({ quickTask })} />
 
-        <div className="row-between wrap">
-          <Segmented label="Task filter" value={filter} onChange={setFilter} options={[
-            { value: 'all', label: 'All' }, { value: 'today', label: 'Today' }, { value: 'upcoming', label: 'Upcoming' },
-            { value: 'overdue', label: 'Overdue' }, { value: 'completed', label: 'Completed' },
-          ]} />
-          <div className="row wrap" style={{ gap: 6 }}>
-            <button type="button" className={cx('chip', categoryId === null && 'active')} onClick={() => setCategoryId(null)}>All categories</button>
-            {categories.map((c) => (
-              <button type="button" key={c.id} className={cx('chip', tint(c.color), categoryId === c.id && 'active')} onClick={() => setCategoryId(categoryId === c.id ? null : c.id)}>
-                {c.icon} {c.name}
-              </button>
-            ))}
-            <IconButton label="Manage categories" small onClick={() => setManaging(true)}><Settings2 size={15} /></IconButton>
+        <div className="list-tools">
+          <div className="view-tabs" data-scroll-x role="tablist" aria-label="Task filter">
+            {TASK_VIEWS.map((v) => <button key={v} type="button" role="tab" aria-selected={q.view === v} className={cx(q.view === v && 'active', v === 'overdue' && count[v] > 0 && 'late')} onClick={() => patch({ view: v })}>{VIEW_LABEL[v]} <span>{count[v]}</span></button>)}
           </div>
+          <div className="search-box"><Search size={15} aria-hidden /><input className="input" type="search" placeholder="Search tasks" aria-label="Search tasks" value={q.search ?? ''} onChange={(e) => patch({ search: e.target.value })} /></div>
+          <label className="sort-select"><ArrowDownUp size={14} aria-hidden /><select className="select" aria-label="Sort tasks" value={q.sort} onChange={(e) => patch({ sort: e.target.value as TaskSort })}>
+            <option value="manual">My order</option><option value="due">Due date</option><option value="priority">Priority</option><option value="newest">Newest</option><option value="title">Name</option>
+          </select></label>
+          <Button size="sm" variant={filters ? 'soft' : 'ghost'} aria-expanded={showFilters} onClick={() => setShowFilters((s) => !s)}><SlidersHorizontal size={14} /> Filters{filters ? ` (${filters})` : ''}</Button>
         </div>
+        {showFilters && (
+          <div className="filter-row">
+            <select className="select" aria-label="Filter by category" value={q.categoryId ?? ''} onChange={(e) => patch({ categoryId: e.target.value || undefined })}><option value="">All categories</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.icon} {c.name}</option>)}</select>
+            <select className="select" aria-label="Filter by priority" value={q.priority ?? ''} onChange={(e) => patch({ priority: (e.target.value || undefined) as Priority | undefined })}><option value="">Any priority</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select>
+            <select className="select" aria-label="Filter by status" value={q.status ?? ''} onChange={(e) => patch({ status: (e.target.value || undefined) as TaskStatus | undefined })}><option value="">Any status</option>{TASK_STATUSES.map((s) => <option key={s} value={s}>{TASK_STATUS_LABEL[s]}</option>)}</select>
+            <select className="select" aria-label="Filter by goal" value={q.goalId ?? ''} onChange={(e) => patch({ goalId: e.target.value || undefined })}><option value="">Any goal</option>{goals.filter((g) => !g.deletedAt).map((g) => <option key={g.id} value={g.id}>{g.title}</option>)}</select>
+            {tags.length > 0 && <select className="select" aria-label="Filter by tag" value={q.tag ?? ''} onChange={(e) => patch({ tag: e.target.value || undefined })}><option value="">Any tag</option>{tags.map((t) => <option key={t} value={t}>#{t}</option>)}</select>}
+            {filters > 0 && <Button size="sm" variant="ghost" onClick={() => patch({ categoryId: undefined, priority: undefined, status: undefined, tag: undefined, goalId: undefined })}>Clear filters</Button>}
+            <Button size="sm" variant="ghost" onClick={() => setManaging(true)}><Settings2 size={14} /> Manage categories</Button>
+          </div>
+        )}
 
         {list.length === 0 ? (
-          <EmptyState art={<ClipboardArt />} title={filter === 'all' ? 'Your list is empty' : 'Nothing here'} text={filter === 'all' ? 'Add your first task above. You’ve got this!' : 'Try another filter.'} />
+          filters || q.search ? <EmptyState compact art={null} title="No matching tasks" text="Try another filter or search." /> : <EmptyState art={<TasksArt />} title={EMPTY[q.view][0]} text={EMPTY[q.view][1]} />
         ) : (
           <div className="list" role="list">
-            {list.map((t) => {
-              const cat = catById.get(t.categoryId);
-              const goal = t.goalId ? goals.find((g) => g.id === t.goalId) : undefined;
-              const overdue = isOverdue(t);
-              return (
-                <div key={t.id} role="listitem"
-                  className={cx('list-item', t.completed && 'done', dragId === t.id && 'dragging', overId === t.id && dragId !== t.id && 'drag-over')}
-                  draggable={!t.completed}
-                  onDragStart={(e) => { setDragId(t.id); e.dataTransfer.effectAllowed = 'move'; }}
-                  onDragOver={(e) => { if (dragId && !t.completed) { e.preventDefault(); setOverId(t.id); } }}
-                  onDragLeave={() => setOverId(null)}
-                  onDrop={(e) => { e.preventDefault(); onDrop(t.id); setDragId(null); setOverId(null); }}
-                  onDragEnd={() => { setDragId(null); setOverId(null); }}>
-                  {!t.completed && <span className="drag-handle" aria-hidden="true"><GripVertical size={15} /></span>}
-                  <CheckButton checked={t.completed} onChange={() => toggle(t)} label={t.completed ? `Mark “${t.title}” as not done` : `Complete “${t.title}”`} />
-                  <div className="grow">
-                    <div className="item-title">{t.title}</div>
-                    <div className="item-meta">
-                      {cat && <span className={cx('chip', tint(cat.color))}>{cat.icon} {cat.name}</span>}
-                      <span className={cx('priority', t.priority)}>{t.priority}</span>
-                      {t.dueDate && <span className={cx(overdue && 'overdue')}><CalendarDays size={12} style={{ verticalAlign: -1 }} /> {relativeDayLabel(t.dueDate)}</span>}
-                      {goal && !goal.deletedAt && <Link to={`/goals/${goal.id}`} className="goal-link">🎯 {goal.title}{t.milestoneId ? ` · ${goal.milestones.find((m) => m.id === t.milestoneId)?.title ?? ''}` : ''}</Link>}
-                      {t.notes && <span className="truncate" style={{ maxWidth: 260 }}>· {t.notes}</span>}
-                    </div>
-                  </div>
-                  <div className="actions">
-                    <IconButton label="Edit task" onClick={() => setEditing(t)}><Pencil size={15} /></IconButton>
-                    <IconButton label="Delete task" danger onClick={() => remove(t)}><Trash2 size={15} /></IconButton>
-                  </div>
-                </div>
-              );
-            })}
+            {list.map((t) => (
+              <div key={t.id} role="listitem"
+                className={cx('list-item', t.completed && 'done', dragId === t.id && 'dragging', overId === t.id && dragId !== t.id && 'drag-over')}
+                draggable={canDrag && !t.completed}
+                onDragStart={(e) => { setDragId(t.id); e.dataTransfer.effectAllowed = 'move'; }}
+                onDragOver={(e) => { if (dragId && !t.completed) { e.preventDefault(); setOverId(t.id); } }}
+                onDragLeave={() => setOverId(null)}
+                onDrop={(e) => { e.preventDefault(); onDrop(t.id); setDragId(null); setOverId(null); }}
+                onDragEnd={() => { setDragId(null); setOverId(null); }}>
+                <TaskRow task={t} today={ctx.today} handle={canDrag} category={catById.get(t.categoryId)} goal={t.goalId ? goalById.get(t.goalId) : undefined} onEdit={() => setEditing(t)} />
+              </div>
+            ))}
           </div>
         )}
-        {completedCount > 0 && (
-          <div className="row" style={{ justifyContent: 'flex-end' }}>
-            <Button variant="ghost" size="sm" onClick={() => setConfirmClear(true)}>Clear {completedCount} completed</Button>
-          </div>
-        )}
+        {q.view === 'completed' && count.completed > 0 && <div className="row" style={{ justifyContent: 'flex-end' }}><Button variant="ghost" size="sm" onClick={() => setConfirmClear(true)}>Clear {count.completed} completed</Button></div>}
       </Card>
 
-      {editing && <TaskEditModal task={editing} onClose={() => setEditing(null)} />}
+      {editing && <TaskForm task={editing} onClose={() => setEditing(null)} />}
       {managing && <CategoryManager onClose={() => setManaging(false)} />}
-      <ConfirmDialog open={confirmClear} title="Clear completed tasks?" message={`${completedCount} completed task(s) will be deleted. Your statistics for past weeks will lose these tasks.`} confirmLabel="Clear"
+      <ConfirmDialog open={confirmClear} title="Clear completed tasks?" message={`${count.completed} completed task(s) will be removed from the list. Statistics and Growth Analytics still count them.`} confirmLabel="Clear"
         onCancel={() => setConfirmClear(false)} onConfirm={() => { dispatch({ type: 'task/clearCompleted' }); setConfirmClear(false); toast('Completed tasks cleared'); }} />
     </div>
   );
 }
 
-function QuickAdd({ categories, defaultCategory, onAdd }: { categories: Category[]; defaultCategory: string | null; onAdd: (t: Task) => void }) {
+function QuickAdd({ categories, defaultCategory, onAdd, onDetails }: { categories: Category[]; defaultCategory: string | null; onAdd: (t: Task) => void; onDetails: (preset: Partial<Task>) => void }) {
+  const { today } = useGrowthCtx();
   const [title, setTitle] = useState('');
   const [categoryId, setCategoryId] = useState(defaultCategory ?? categories[0]?.id ?? FALLBACK_CATEGORY_ID);
   const [priority, setPriority] = useState<Priority>('medium');
-  const [due, setDue] = useState(dateKey());
+  const [due, setDue] = useState(today);
 
   const submit = () => {
     const t = title.trim();
@@ -156,78 +136,18 @@ function QuickAdd({ categories, defaultCategory, onAdd }: { categories: Category
   };
 
   return (
-    <form className="row wrap" onSubmit={(e) => { e.preventDefault(); submit(); }} style={{ gap: 8 }}>
-      <input className="input grow" style={{ minWidth: 220, flex: 3 }} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="What do you want to get done? ✨" aria-label="New task" maxLength={300} />
-      <select className="select" style={{ width: 150 }} value={categoryId} onChange={(e) => setCategoryId(e.target.value)} aria-label="Category">
+    <form className="task-quick" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+      <input className="input quick-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Add a task and press Enter" aria-label="New task" maxLength={300} />
+      <select className="select" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} aria-label="Category">
         {categories.map((c) => <option key={c.id} value={c.id}>{c.icon} {c.name}</option>)}
       </select>
-      <select className="select" style={{ width: 130 }} value={priority} onChange={(e) => setPriority(e.target.value as Priority)} aria-label="Priority">
+      <select className="select" value={priority} onChange={(e) => setPriority(e.target.value as Priority)} aria-label="Priority">
         <option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
       </select>
-      <input type="date" className="input" style={{ width: 160 }} value={due} onChange={(e) => setDue(e.target.value)} aria-label="Due date" />
+      <input type="date" className="input" value={due} onChange={(e) => setDue(e.target.value)} aria-label="Due date" />
       <Button type="submit" disabled={!title.trim()}><Plus size={16} /> Add</Button>
+      <Button variant="ghost" onClick={() => { onDetails({ title: title.trim(), categoryId, priority, dueDate: due || undefined }); setTitle(''); }}>More options</Button>
     </form>
-  );
-}
-
-export function TaskEditModal({ task, onClose }: { task: Task; onClose: () => void }) {
-  const { categories, goals } = useData();
-  const dispatch = useDispatch();
-  const [title, setTitle] = useState(task.title);
-  const [notes, setNotes] = useState(task.notes ?? '');
-  const [categoryId, setCategoryId] = useState(task.categoryId);
-  const [priority, setPriority] = useState<Priority>(task.priority);
-  const [due, setDue] = useState(task.dueDate ?? '');
-  const [goalId, setGoalId] = useState(task.goalId ?? '');
-  const [milestoneId, setMilestoneId] = useState(task.milestoneId ?? '');
-  const linkedGoal = goals.find((g) => g.id === goalId);
-  const milestoneOptions = linkedGoal ? linkedGoal.milestones.filter((m) => !m.deletedAt || m.id === task.milestoneId) : [];
-  const [error, setError] = useState('');
-
-  const save = () => {
-    if (!title.trim()) return setError('The task needs a name.');
-    dispatch({
-      type: 'task/update', id: task.id,
-      patch: { title: title.trim(), notes: notes.trim() || null, categoryId, priority, dueDate: due || null, goalId: goalId || null, milestoneId: (goalId && milestoneId) || null },
-    });
-    toast('Task updated');
-    onClose();
-  };
-
-  return (
-    <Modal open onClose={onClose} title="Edit task" footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button onClick={save}>Save</Button></>}>
-      <form className="form-grid" onSubmit={(e) => { e.preventDefault(); save(); }}>
-        <Field label="Task" className="full" htmlFor="task-title"><input id="task-title" className="input" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={300} /></Field>
-        <Field label="Category" htmlFor="task-cat">
-          <select id="task-cat" className="select" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-            {categories.map((c) => <option key={c.id} value={c.id}>{c.icon} {c.name}</option>)}
-          </select>
-        </Field>
-        <Field label="Priority" htmlFor="task-pri">
-          <select id="task-pri" className="select" value={priority} onChange={(e) => setPriority(e.target.value as Priority)}>
-            <option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
-          </select>
-        </Field>
-        <Field label="Due date" htmlFor="task-due"><input id="task-due" type="date" className="input" value={due} onChange={(e) => setDue(e.target.value)} /></Field>
-        <Field label="Linked goal" htmlFor="task-goal">
-          <select id="task-goal" className="select" value={goalId} onChange={(e) => { setGoalId(e.target.value); setMilestoneId(''); }}>
-            <option value="">None</option>
-            {goals.filter((g) => (g.status !== 'archived' && !g.deletedAt) || g.id === task.goalId).map((g) => <option key={g.id} value={g.id}>{g.emoji} {g.title}</option>)}
-          </select>
-        </Field>
-        {linkedGoal && (
-          <Field label="Milestone" htmlFor="task-milestone">
-            <select id="task-milestone" className="select" value={milestoneId} onChange={(e) => setMilestoneId(e.target.value)}>
-              <option value="">None (general task)</option>
-              {milestoneOptions.map((m) => <option key={m.id} value={m.id}>{m.title}{m.deletedAt ? ' (deleted)' : ''}</option>)}
-            </select>
-          </Field>
-        )}
-        <Field label="Notes" className="full" htmlFor="task-notes"><textarea id="task-notes" className="textarea" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={4000} /></Field>
-        {error && <p className="error-text full" role="alert">{error}</p>}
-        <button type="submit" hidden />
-      </form>
-    </Modal>
   );
 }
 
@@ -235,7 +155,7 @@ function CategoryManager({ onClose }: { onClose: () => void }) {
   const { categories, tasks } = useData();
   const dispatch = useDispatch();
   const [name, setName] = useState('');
-  const [icon, setIcon] = useState('🏷️');
+  const [icon, setIcon] = useState('✨');
   const [color, setColor] = useState<PastelColor>('lavender');
 
   const add = () => {

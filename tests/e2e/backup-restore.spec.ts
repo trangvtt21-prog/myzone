@@ -2,6 +2,7 @@ import { _electron as electron, expect, test, type ElectronApplication, type Pag
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { readySettings } from './ready';
 import { richData } from '../unit/helpers/rich-data';
 
 // Phase 8 restore drill in the real app. Every way back is exercised and the
@@ -11,7 +12,7 @@ import { richData } from '../unit/helpers/rich-data';
 //      (pre-import snapshot) -> verified database copy -> import the copy.
 const root = path.resolve(__dirname, '../..');
 const REAL = path.join(root, 'tests', 'private', 'real-backup-2026-12-14_150916.json');
-const launch = (userData: string) => electron.launch({ args: [root, '--no-sandbox'], env: { ...process.env, MYZONE_USER_DATA: userData, MYZONE_LIBRARY_DIR: path.join(userData, 'library'), NODE_ENV: 'production' } });
+const launch = (userData: string) => (readySettings(userData), electron.launch({ args: [root, '--no-sandbox'], env: { ...process.env, MYZONE_USER_DATA: userData, MYZONE_LIBRARY_DIR: path.join(userData, 'library'), NODE_ENV: 'production' } }));
 
 async function dashboard(app: ElectronApplication): Promise<Page> {
   await expect.poll(() => app.windows().find((p) => !p.url().includes('#/widget')), { timeout: 20_000 }).toBeTruthy();
@@ -36,7 +37,7 @@ test('A. the real backup copy loads, migrates with a backup, and that backup res
   const app = await launch(userData);
   const dash = await dashboard(app);
   const migrated = await getData(dash);
-  expect(migrated.schemaVersion).toBe(5);
+  expect(migrated.schemaVersion).toBe(6);
   expect(migrated.goals.map((g: any) => g.title)).toEqual(original.goals.map((g: any) => g.title));
   expect(migrated.goals[0].id).toBe(original.goals[0].id);
   for (const k of ['title', 'deadline', 'startDate', 'progress']) expect(migrated.goals[0][k]).toEqual(original.goals[0][k]);
@@ -99,7 +100,7 @@ test('B. export, import, restart, undo and database copy all restore the same da
   app = await launch(userData);
   dash = await dashboard(app);
   expect(await getData(dash)).toEqual(s0);
-  expect(JSON.parse(fs.readFileSync(path.join(userData, 'myzone-data.json'), 'utf8')).data ?? JSON.parse(fs.readFileSync(path.join(userData, 'myzone-data.json'), 'utf8'))).toMatchObject({ schemaVersion: 5 });
+  expect(JSON.parse(fs.readFileSync(path.join(userData, 'myzone-data.json'), 'utf8')).data ?? JSON.parse(fs.readFileSync(path.join(userData, 'myzone-data.json'), 'utf8'))).toMatchObject({ schemaVersion: 6 });
   expect((await dash.evaluate(() => (window as any).api.database.check())).ok).toBe(true);
 
   // 6. Undo the import from its automatic "pre-import" snapshot: back to s1.

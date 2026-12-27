@@ -4,9 +4,10 @@ import { FALLBACK_CATEGORY_ID, FALLBACK_EVENT_CATEGORY_ID, FALLBACK_GOAL_CATEGOR
 import { eventTimesValid, findDuplicate } from './logic/calendar';
 import { dayOf, isNumberGoal } from './logic/growth';
 import { closePause, habitWithHistory, openPause, withHistory } from './logic/history';
+import { nextRepeat } from './logic/repeat';
 import { addDaysKey, DEFAULT_TIME_ZONE } from './logic/tz';
 import { uuidV5 } from './storage/rows';
-import type { Action, AppData, CalendarEvent, Goal, GoalProgress, LibraryDocument, Milestone } from './types';
+import type { Action, AppData, CalendarEvent, Goal, GoalProgress, LibraryDocument, Milestone, Task } from './types';
 
 const byId = <T extends { id: string }>(list: T[], id: string, fn: (item: T) => T): T[] =>
   list.map((item) => (item.id === id ? fn(item) : item));
@@ -21,9 +22,10 @@ function reduce(data: AppData, action: Action, tz: string): AppData {
   switch (action.type) {
     // ----- Goals -----
     case 'goal/add':
-      if (data.goals.some((g) => g.id === action.goal.id)) return data;
+      if (data.goals.some((g) => g.id === action.goal.id) || badParent(data.goals, action.goal.id, action.goal.parentId)) return data;
       return { ...data, goals: [...data.goals, action.goal] };
     case 'goal/update':
+      if (badParent(data.goals, action.id, action.patch.parentId)) return data;
       return { ...data, goals: byId(data.goals, action.id, (g) => ({ ...g, ...clean(action.patch), updatedAt: at })) };
     case 'goal/setStatus':
       return {
@@ -55,7 +57,7 @@ function reduce(data: AppData, action: Action, tz: string): AppData {
       if (!data.goals.some((g) => g.id === action.id)) return data;
       return {
         ...data,
-        goals: data.goals.filter((g) => g.id !== action.id),
+        goals: data.goals.filter((g) => g.id !== action.id).map((g) => (g.parentId === action.id ? { ...g, parentId: undefined, updatedAt: at } : g)),
         tasks: data.tasks.map((t) => (t.goalId === action.id ? { ...t, goalId: undefined, milestoneId: undefined } : t)),
       };
     case 'goal/setPaused':
@@ -161,9 +163,9 @@ function reduce(data: AppData, action: Action, tz: string): AppData {
       if (data.tasks.some((t) => t.id === action.task.id)) return data;
       return { ...data, tasks: [...data.tasks, action.task] };
     case 'task/update':
-      return { ...data, tasks: byId(data.tasks, action.id, (t) => applyTaskPatch(t, action.patch, at)) };
+      return followRepeat(data, { ...data, tasks: byId(data.tasks, action.id, (t) => applyTaskPatch(t, action.patch, at)) }, action.id, at, tz);
     case 'task/toggle':
-      return {
+      return followRepeat(data, {
         ...data,
         tasks: byId(data.tasks, action.id, (t) => ({
           ...t,
@@ -171,7 +173,7 @@ function reduce(data: AppData, action: Action, tz: string): AppData {
           completedAt: t.completed ? undefined : at,
           updatedAt: at,
         })),
-      };
+      }, action.id, at, tz);
     case 'task/delete':
       return { ...data, tasks: data.tasks.filter((t) => t.id !== action.id) };
     case 'task/reorder': {
@@ -213,6 +215,20 @@ function reduce(data: AppData, action: Action, tz: string): AppData {
       };
     case 'habit/delete':
       return { ...data, habits: data.habits.filter((h) => h.id !== action.id) };
+
+    // ----- Countdowns -----
+    case 'countdown/add':
+      if (data.countdowns.some((c) => c.id === action.countdown.id)) return data;
+      return { ...data, countdowns: [...data.countdowns, action.countdown] };
+    case 'countdown/update':
+      return { ...data, countdowns: byId(data.countdowns, action.id, (c) => ({ ...c, ...clean(action.patch), updatedAt: at })) };
+    case 'countdown/delete':
+      return { ...data, countdowns: byId(data.countdowns, action.id, (c) => ({ ...c, deletedAt: at, updatedAt: at })) };
+    case 'countdown/restore':
+      return { ...data, countdowns: byId(data.countdowns, action.id, (c) => ({ ...c, deletedAt: undefined, updatedAt: at })) };
+    case 'countdown/purge':
+      if (!data.countdowns.some((c) => c.id === action.id && c.deletedAt)) return data; // only from the bin
+      return { ...data, countdowns: data.countdowns.filter((c) => c.id !== action.id) };
 
     // ----- Notes -----
     case 'note/add':
@@ -260,6 +276,8 @@ function reduce(data: AppData, action: Action, tz: string): AppData {
     // ----- Document library metadata -----
     case 'document/setTags':
       return updateDoc(data, action.id, (d) => ({ ...d, tags: uniqueTags(action.tags), updatedAt: at }));
+    case 'document/setGoals':
+      return updateDoc(data, action.id, (d) => ({ ...d, goalIds: action.goalIds.length ? [...new Set(action.goalIds)] : undefined, updatedAt: at }));
     case 'document/requestSync':
       // Explicit consent only. Nothing is uploaded in this version; the file is just marked for a future sync.
       return updateDoc(data, action.id, (d) => (d.deletedAt || d.storageStatus !== 'LOCAL_ONLY' ? d : { ...d, storageStatus: 'SYNC_PENDING', syncConsentAt: at, updatedAt: at }));
@@ -383,6 +401,43 @@ function reduce(data: AppData, action: Action, tz: string): AppData {
       return data;
     }
   }
+}
+
+/** A goal may not sit inside itself, one of its own sub-goals, or a goal that does not exist. */
+function badParent(goals: Goal[], id: string, parentId?: string | null): boolean {
+  if (!parentId) return false;
+  if (parentId === id || !goals.some((g) => g.id === parentId)) return true;
+  return folderDescendants(goals, id).has(parentId);
+}
+
+/**
+ * Repeating tasks: finishing one adds the next as a new task; reopening it takes
+ * that next task away again, unless it was already changed. The new id comes from
+ * the series and the date, so two devices finishing the same task make one repeat.
+ */
+function followRepeat(before: AppData, next: AppData, id: string, at: string, tz: string): AppData {
+  const was = before.tasks.find((t) => t.id === id);
+  const now = next.tasks.find((t) => t.id === id);
+  if (!was || !now || was.completed === now.completed) return next;
+  const src = now.completed ? now : was;
+  if (!src.repeat || !src.dueDate) return next;
+  const series = src.seriesId ?? src.id;
+  if (now.completed) {
+    const due = nextRepeat(src.repeat, src.dueDate, dayOf(at, tz));
+    if (!due) return next;
+    const newId = uuidV5(`task-repeat:${series}:${due}`);
+    // An open repeat already exists (or this one was made before): never add a second.
+    if (next.tasks.some((t) => t.id === newId || (t.id !== id && !t.completed && (t.seriesId ?? t.id) === series))) return next;
+    const { completedAt: _c, status: _s, ...rest } = src;
+    const repeat = { ...src.repeat, anchor: src.repeat.anchor ?? src.dueDate };
+    const copy: Task = {
+      ...rest, id: newId, seriesId: series, repeat, dueDate: due, completed: false, createdAt: at, updatedAt: at,
+      ...(src.subtasks ? { subtasks: src.subtasks.map((s) => ({ ...s, done: false })) } : {}),
+    };
+    return { ...next, tasks: [...next.tasks, copy] };
+  }
+  const made = next.tasks.find((t) => t.id !== id && !t.completed && t.seriesId === series && t.createdAt === was.completedAt && t.updatedAt === t.createdAt);
+  return made ? { ...next, tasks: next.tasks.filter((t) => t !== made) } : next;
 }
 
 /** All folders below `id` (not including it). */

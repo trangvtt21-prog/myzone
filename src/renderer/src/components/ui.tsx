@@ -140,18 +140,21 @@ export function TextInput(props: InputHTMLAttributes<HTMLInputElement>) {
   return <input className="input" {...props} />;
 }
 
+/** The stored keys are plain; people see these names. */
+const COLOR_NAME: Record<PastelColor, string> = { pink: 'Cosmic purple', lavender: 'Moonlight', blue: 'Nebula blue', mint: 'Planet teal', cream: 'Starlight gold', peach: 'Dawn rose' };
+
 export function ColorPicker({ value, onChange }: { value: PastelColor; onChange: (c: PastelColor) => void }) {
   return (
     <div className="color-picker" role="radiogroup" aria-label="Color">
       {PASTEL_COLORS.map((c) => (
-        <button key={c} type="button" role="radio" aria-checked={value === c} aria-label={c} title={c}
+        <button key={c} type="button" role="radio" aria-checked={value === c} aria-label={COLOR_NAME[c]} title={COLOR_NAME[c]}
           className={cx('swatch', tint(c), value === c && 'active')} onClick={() => onChange(c)} />
       ))}
     </div>
   );
 }
 
-export const EMOJIS = ['🌸', '🎯', '📚', '💪', '🧘', '💧', '🏃‍♀️', '✍️', '🎨', '💼', '💰', '🌱', '🍎', '😴', '🎵', '✈️', '🏠', '💖', '⭐', '🌙', '☕', '🧠', '🐰', '🍓'];
+export const EMOJIS = ['🌟', '🌙', '🪐', '🚀', '🌍', '🔭', '✨', '🎯', '📚', '💪', '🧘', '💧', '🏃', '✍️', '🎨', '💼', '💰', '🌱', '🍎', '😴', '🎵', '✈️', '🏠', '❤️', '☕', '🧠', '🙏', '👪', '🗣️', '🎓'];
 
 export function EmojiPicker({ value, onChange }: { value?: string; onChange: (e: string) => void }) {
   return (

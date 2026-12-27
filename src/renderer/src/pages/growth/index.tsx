@@ -14,22 +14,12 @@ import { MonthTable } from '../../components/goals/GoalProgressCard';
 import { toast } from '../../components/Toast';
 import { Button, Card, ConfirmDialog, EmptyState, IconButton, Modal } from '../../components/ui';
 import { useGrowthCtx } from '../../hooks/useNow';
-import { ChartArt } from '../../illustrations';
-import { CarnationMark, ReflectionArt, WreathArt } from '../../illustrations/carnation';
-import { SunflowerMark } from '../../illustrations/sunflower';
-import { useActivePalette } from '../../hooks/useTheme';
+import { ChartArt, Orbits, SpaceBody } from '../../illustrations/cosmos';
 import { dayName, monthName, NO_DATA, num, percent, plural, shortMonth, withUnit } from '../../lib/fmt';
 import { useData, useDispatch } from '../../store/useAppStore';
 import { Kpi } from '../AnnualGoalsPage';
 import { achievements, AnnualGoalsTable, Delta, GoalCharts, GoalList, HabitSection, isEmptyReport, None, TaskBreakdown, TaskSection, Timeline } from './parts';
 import { ExportButtons, goalSections, habitSections, PeriodPicker, ReportHeader, taskSections, usePeriod } from './shared';
-
-/** The theme's own flower, or a line icon in the theme without one. */
-function Mark({ stem }: { stem?: boolean }) {
-  const palette = useActivePalette();
-  if (palette === 'classic') return <CarnationMark stem={stem} />;
-  return palette === 'sunflower-daylight' ? <SunflowerMark stem={stem} /> : <Star aria-hidden color="var(--primary-ink)" />;
-}
 
 export function GrowthLayout() {
   const [params] = useSearchParams();
@@ -38,10 +28,10 @@ export function GrowthLayout() {
   const to = (p: string) => (q ? `${p}?${q}` : p);
   return (
     <div className="page growth">
-      <div className="page-header"><div><h1>Growth Analytics <Emo e="🌻" /></h1><p>See how far you’ve grown.</p></div></div>
+      <div className="page-header"><div><h1>Growth Analytics <Emo /></h1><p>Months and years, seen from a distance.</p></div></div>
       <SubNav label="Growth Analytics sections" items={[
-        { to: to('/stats'), label: 'Monthly Overview', end: true }, { to: to('/stats/yearly'), label: 'Yearly Overview' }, { to: to('/stats/goals'), label: 'Goals' }, { to: to('/stats/habits'), label: 'Habits' },
-        { to: to('/stats/tasks'), label: 'Tasks' }, { to: '/stats/weekly', label: 'Weekly' }, { to: to('/stats/reflection'), label: 'Monthly Reflection' }, { to: to('/stats/review'), label: 'My Year in Review' },
+        { to: to('/growth'), label: 'Monthly Overview', end: true }, { to: to('/growth/yearly'), label: 'Yearly Overview' }, { to: to('/growth/goals'), label: 'Goals' }, { to: to('/growth/habits'), label: 'Habits' },
+        { to: to('/growth/tasks'), label: 'Tasks' }, { to: to('/growth/reflection'), label: 'Monthly Reflection' }, { to: to('/growth/review'), label: 'My Year in Review' },
       ]} />
       <Suspense fallback={<div style={{ minHeight: 300 }} />}><Outlet /></Suspense>
     </div>
@@ -89,8 +79,8 @@ export function MonthlyReport() {
         </div>
         {isMonth && (
           <Card className="highlights">
-            <div className="card-title"><h2><Emo e="✨" icon={Sparkles} tone="gold" />{' '}Highlights</h2></div>
-            {lines.length ? <ul>{lines.map((l) => <li key={l}><Mark /> {l}</li>)}</ul> : <None>Not enough recorded this month for highlights yet.</None>}
+            <div className="card-title"><h2><Emo icon={Sparkles} tone="gold" />{' '}Highlights</h2></div>
+            {lines.length ? <ul>{lines.map((l) => <li key={l}><Star size={14} /> {l}</li>)}</ul> : <None>Not enough recorded this month for highlights yet.</None>}
           </Card>
         )}
         <AnnualGoalsTable rows={r.annual} month={isMonth} title={isMonth ? 'Annual goals this month' : 'Annual goals at the end of this period'} />
@@ -104,7 +94,7 @@ export function MonthlyReport() {
       </>}
       {isMonth && !future && (
         <Card>
-          <div className="card-title"><h2><Emo e="📖" icon={NotebookPen} tone="peach" />{' '}Reflection</h2><Link className="btn btn-soft btn-sm no-print" to={`/stats/reflection?m=${period.month}`}>{review ? 'Open' : 'Write one'}</Link></div>
+          <div className="card-title"><h2><Emo icon={NotebookPen} tone="peach" />{' '}Reflection</h2><Link className="btn btn-soft btn-sm no-print" to={`/growth/reflection?m=${period.month}`}>{review ? 'Open' : 'Write one'}</Link></div>
           {review ? <dl className="answers">{MONTH_QUESTIONS.filter((q) => review.answers[q.key]?.trim()).map((q) => <div key={q.key}><dt>{q.q}</dt><dd>{review.answers[q.key]}</dd></div>)}</dl>
             : <p className="muted">A quiet moment to look back, whenever you feel like it. It is always optional.</p>}
         </Card>
@@ -122,7 +112,7 @@ export function YearlyReport() {
   const { period, set, ctx } = usePeriod(['year']);
   const y = useMemo(() => yearReport(data, period.year, ctx), [data, period.year, ctx]);
   const { tasks: t, habits: h, goals: g } = y.total;
-  const open = (row: Record<string, unknown>) => nav(`/stats?m=${row.month}&y=${period.year}`);
+  const open = (row: Record<string, unknown>) => nav(`/growth?m=${row.month}&y=${period.year}`);
   const rows = y.months.map((m) => ({
     label: shortMonth(m.month), full: monthName(m.month), month: m.month, tasks: m.hasData ? m.report.tasks.completed : null, habits: m.hasData ? cap(m.report.habits.rate) : null,
     ach: cap(m.goalAchievement), milestones: m.hasData ? m.report.goals.milestones.length : null, goals: m.hasData ? m.report.goals.completed.length : null,
@@ -164,7 +154,7 @@ export function YearlyReport() {
           <ChartCard title="Milestones and goals completed" table={{ header: ['Month', 'Milestones', 'Goals'], rows: rows.map((m) => [m.full, m.milestones ?? NO_DATA, m.goals ?? NO_DATA]) }}>
             <Bars data={rows} series={[{ key: 'milestones', name: 'Milestones', color: 'var(--c-peach)' }, { key: 'goals', name: 'Goals', color: CH.goal }]} onPick={open} /></ChartCard>
         </div>
-        <div className="month-buttons no-print">{y.months.map((m) => <Link key={m.month} to={`/stats?m=${m.month}&y=${period.year}`} className={m.hasData ? 'has' : ''}>{shortMonth(m.month)}</Link>)}</div>
+        <div className="month-buttons no-print">{y.months.map((m) => <Link key={m.month} to={`/growth?m=${m.month}&y=${period.year}`} className={m.hasData ? 'has' : ''}>{shortMonth(m.month)}</Link>)}</div>
 
         <AnnualGoalsTable rows={y.annual} month={false} title={`Annual goals ${period.year}`} />
         <PlannedVsActual goals={y.annual.map((x) => x.goal)} />
@@ -314,7 +304,6 @@ export function MonthlyReflection() {
   const data = useData();
   const { period, set, ctx } = usePeriod(['month']);
   const r = useMemo(() => periodReport(data, period.range, ctx), [data, period, ctx]);
-  const carnation = useActivePalette() === 'classic';
   const past = data.reviews.filter((x) => x.period === 'month').sort((a, b) => b.key.localeCompare(a.key));
   const moved = r.annual.filter((x) => (x.month?.actual ?? 0) > 0);
   return (
@@ -323,9 +312,8 @@ export function MonthlyReflection() {
       <div className="grid reflect-grid">
         <Journal key={period.month} kind="month" id={period.month} questions={MONTH_QUESTIONS} />
         <div className="stack" style={{ gap: 18 }}>
-          {carnation && <ReflectionArt />}
           <Card>
-            <div className="card-title"><h2><Emo e="🌿" icon={ChartColumn} tone="mint" />{' '}To help you remember</h2></div>
+            <div className="card-title"><h2><Emo icon={ChartColumn} tone="mint" />{' '}To help you remember</h2></div>
             <ul className="history-list">
               <li><span className="grow">Tasks completed</span><strong>{r.tasks.completed}</strong></li>
               <li><span className="grow">Habit completion</span><strong>{percent(r.habits.rate, NO_DATA)}</strong></li>
@@ -333,9 +321,9 @@ export function MonthlyReflection() {
               {moved.map((x) => <li key={x.goal.id}><Link className="grow truncate goal-link" to={`/goals/${x.goal.id}`}>{x.goal.title}</Link><strong>+{withUnit(x.month!.actual!, goalUnit(x.goal))}</strong></li>)}
               {r.goals.behind.map((x) => <li key={`b${x.goal.id}`}><Link className="grow truncate goal-link" to={`/goals/${x.goal.id}`}>{x.goal.title}</Link><StatusBadge standing={x.standing} /></li>)}
             </ul>
-            <Link to={`/stats?m=${period.month}`} className="btn btn-soft btn-sm" style={{ marginTop: 12 }}>Open the monthly report</Link>
+            <Link to={`/growth?m=${period.month}`} className="btn btn-soft btn-sm" style={{ marginTop: 12 }}>Open the monthly report</Link>
           </Card>
-          {past.length > 0 && <Card><div className="card-title"><h2><Emo e="📚" icon={BookHeart} tone="peach" />{' '}Earlier reflections</h2></div><div className="month-buttons">{past.map((x) => <button type="button" key={x.id} className={x.key === period.month ? 'has on' : 'has'} onClick={() => set({ m: x.key, y: x.key.slice(0, 4) })}>{monthName(x.key, { month: 'short', year: 'numeric' })}</button>)}</div></Card>}
+          {past.length > 0 && <Card><div className="card-title"><h2><Emo icon={BookHeart} tone="peach" />{' '}Earlier reflections</h2></div><div className="month-buttons">{past.map((x) => <button type="button" key={x.id} className={x.key === period.month ? 'has on' : 'has'} onClick={() => set({ m: x.key, y: x.key.slice(0, 4) })}>{monthName(x.key, { month: 'short', year: 'numeric' })}</button>)}</div></Card>}
         </div>
       </div>
     </>
@@ -346,7 +334,6 @@ export function MonthlyReflection() {
 export function YearInReview() {
   const data = useData();
   const { period, set, ctx } = usePeriod(['year']);
-  const carnation = useActivePalette() === 'classic';
   const y = useMemo(() => yearReport(data, period.year, ctx), [data, period.year, ctx]);
   const v = useMemo(() => yearInReview(y, data), [y, data]);
   const running = String(period.year) === ctx.today.slice(0, 4);
@@ -354,22 +341,22 @@ export function YearInReview() {
   const list = (rows: typeof v.completed, empty: string) => (rows.length ? <ul className="review-list">{rows.map((x) => <li key={x.goal.id}><Link to={`/goals/${x.goal.id}`} className="goal-link">{x.goal.title}</Link>{!isCountdownGoal(x.goal) && <span className="muted"> {percent(x.standing.percent, NO_DATA)}</span>}</li>)}</ul> : <None>{empty}</None>);
   return (
     <div className="review">
-      <ReportHeader title="My Year in Review" sub={running ? 'The year is still growing: this page fills in as you go.' : undefined}><YearPicker value={period.year} onChange={(n) => set({ y: String(n) })} /><ExportButtons name={`Year in review ${period.year}`} sections={() => [
+      <ReportHeader title="My Year in Review" sub={running ? 'The year is still going: this page fills in as you go.' : undefined}><YearPicker value={period.year} onChange={(n) => set({ y: String(n) })} /><ExportButtons name={`Year in review ${period.year}`} sections={() => [
         { title: `Year in review ${period.year}`, header: ['Goal', 'Result', 'Progress %'], rows: [...v.completed.map((x) => [x.goal.title, 'Completed', x.standing.percent]), ...v.partly.map((x) => [x.goal.title, 'Partly', x.standing.percent]), ...v.notCompleted.map((x) => [x.goal.title, 'Not completed', x.standing.percent])] },
         { title: 'Reflection', header: ['Question', 'Answer'], rows: YEAR_QUESTIONS.map((q) => [q.q, data.reviews.find((r) => r.period === 'year' && r.key === String(period.year))?.answers[q.key]]) }]} /></ReportHeader>
       {years.length > 1 && <div className="month-buttons no-print" aria-label="Years">{years.map((n) => <button type="button" key={n} className={n === period.year ? 'has on' : 'has'} onClick={() => set({ y: String(n) })}>{n}</button>)}</div>}
 
       <Card className="review-cover">
-        {carnation ? <WreathArt /> : <Mark stem />}<div><p className="muted">A look back at</p><h2>{period.year}</h2>
+        <div className="cover-sky" aria-hidden="true"><Orbits /><SpaceBody body="planet" /></div><div><p className="muted">A look back at</p><h2>{period.year}</h2>
           <p className="soft">{y.overallProgress === null ? 'No annual goal was measured this year, and that is fine.' : `Your annual goals reached ${percent(y.overallProgress)} on average.`} {y.activeDays > 0 && `You made some progress on ${plural(y.activeDays, 'day')}.`}</p></div>
       </Card>
       <div className="grid grid-3 report-grid">
-        <Card><div className="card-title"><h2><Emo e="🌻" icon={Trophy} tone="gold" />{' '}Goals completed</h2></div>{list(v.completed, 'No annual goal was completed.')}</Card>
-        <Card><div className="card-title"><h2><Emo e="🌱" icon={Sprout} tone="mint" />{' '}{running ? 'Still growing' : 'Partly achieved'}</h2></div>{list(v.partly, 'None.')}</Card>
-        <Card><div className="card-title"><h2><Emo e="🍃" icon={Target} tone="blue" />{' '}{running ? 'Not started yet' : 'Not completed'}</h2></div>{list(v.notCompleted, 'None.')}</Card>
-        <Card><div className="card-title"><h2><Emo e="🚩" icon={Sparkles} tone="peach" />{' '}Biggest milestones</h2></div>{v.biggestMilestones.length ? <ul className="review-list">{v.biggestMilestones.map((m, i) => <li key={i}>{m.title}<span className="muted"> {m.goalTitle}, {dayName(m.day, { month: 'short', day: 'numeric' })}</span></li>)}</ul> : <None>No milestone was reached.</None>}<p className="chart-note">Ordered by the weight you gave them.</p></Card>
-        <Card><div className="card-title"><h2><Emo e="💧" icon={Sprout} tone="mint" />{' '}Most consistent habits</h2></div>{v.consistentHabits.length ? <ul className="review-list">{v.consistentHabits.map((h) => <li key={h.id}>{h.emoji} {h.name}<span className="muted"> {h.done} of {h.due} days ({percent(h.rate)})</span></li>)}</ul> : <None>Not enough habit days recorded.</None>}</Card>
-        <Card><div className="card-title"><h2><Emo e="☀️" icon={CalendarDays} tone="gold" />{' '}Shining moments</h2></div>
+        <Card><div className="card-title"><h2><Emo icon={Trophy} tone="gold" />{' '}Goals completed</h2></div>{list(v.completed, 'No annual goal was completed.')}</Card>
+        <Card><div className="card-title"><h2><Emo icon={Sprout} tone="mint" />{' '}{running ? 'Still in progress' : 'Partly achieved'}</h2></div>{list(v.partly, 'None.')}</Card>
+        <Card><div className="card-title"><h2><Emo icon={Target} tone="blue" />{' '}{running ? 'Not started yet' : 'Not completed'}</h2></div>{list(v.notCompleted, 'None.')}</Card>
+        <Card><div className="card-title"><h2><Emo icon={Sparkles} tone="peach" />{' '}Biggest milestones</h2></div>{v.biggestMilestones.length ? <ul className="review-list">{v.biggestMilestones.map((m, i) => <li key={i}>{m.title}<span className="muted"> {m.goalTitle}, {dayName(m.day, { month: 'short', day: 'numeric' })}</span></li>)}</ul> : <None>No milestone was reached.</None>}<p className="chart-note">Ordered by the weight you gave them.</p></Card>
+        <Card><div className="card-title"><h2><Emo icon={Sprout} tone="mint" />{' '}Most consistent habits</h2></div>{v.consistentHabits.length ? <ul className="review-list">{v.consistentHabits.map((h) => <li key={h.id}>{h.emoji} {h.name}<span className="muted"> {h.done} of {h.due} days ({percent(h.rate)})</span></li>)}</ul> : <None>Not enough habit days recorded.</None>}</Card>
+        <Card><div className="card-title"><h2><Emo icon={CalendarDays} tone="gold" />{' '}Shining moments</h2></div>
           <dl className="answers"><div><dt>Most productive month</dt><dd>{v.productiveMonth ? `${monthName(v.productiveMonth.month, { month: 'long' })}, with ${plural(v.productiveMonth.tasks, 'completed task')}` : NO_DATA}</dd></div>
             <div><dt>Most improved category</dt><dd>{v.improvedCategory ? `${v.improvedCategory.name}: from ${v.improvedCategory.before} to ${v.improvedCategory.after} completed tasks` : 'Not enough history to compare'}</dd></div></dl>
           {v.improvedCategory && <p className="chart-note">Compares {v.improvedCategory.beforeLabel} with {v.improvedCategory.afterLabel}.</p>}</Card>

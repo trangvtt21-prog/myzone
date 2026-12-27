@@ -5,7 +5,7 @@ import { Emo } from '../components/Emo';
 import DOMPurify from 'dompurify';
 import {
   ChevronLeft, FolderOpen,
-  ArchiveRestore, FileText, FolderPlus, History, Link2, NotebookPen, Plus, Search, Star, StarOff, Trash2, X,
+  ArchiveRestore, FileText, FolderPlus, History, Link2, NotebookPen, Plus, Search, Pin, StarOff, Trash2, X,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -17,8 +17,9 @@ import { FolderFormModal, FolderSelect, FolderTree, TagInput } from '../componen
 import { RichTextEditor, plainToHtml } from '../components/RichTextEditor';
 import { toast } from '../components/Toast';
 import { Button, Card, ColorPicker, ConfirmDialog, EmptyState, IconButton, Modal, cx, tint } from '../components/ui';
+import { useOpenParam } from '../hooks/useOpenParam';
 import { newId, newNote } from '../factories';
-import { NotesArt } from '../illustrations';
+import { NotesArt } from '../illustrations/cosmos';
 import { useData, useDispatch } from '../store/useAppStore';
 import { FromEmailButton } from '../email/EmailImport';
 
@@ -65,6 +66,8 @@ export function NotesPage() {
   const deletedCount = data.notes.filter((n) => n.deletedAt).length;
   const openNote = data.notes.find((n) => n.id === openId) ?? null;
 
+  useOpenParam('new', () => create());
+
   const select = (id: string | null) => {
     setOpenId(id);
     if (params.get('note')) setParams({}, { replace: true });
@@ -100,13 +103,13 @@ export function NotesPage() {
     return null;
   };
 
-  const scopeTitle = scope === 'all' ? 'All notes' : scope === 'favorites' ? 'Favorites' : scope === 'unfiled' ? 'Not in a folder' : scope === 'deleted' ? 'Recently deleted' : folders.find((f) => `folder:${f.id}` === scope)?.name ?? 'Folder';
+  const scopeTitle = scope === 'all' ? 'All notes' : scope === 'favorites' ? 'Pinned' : scope === 'unfiled' ? 'Not in a folder' : scope === 'deleted' ? 'Recently deleted' : folders.find((f) => `folder:${f.id}` === scope)?.name ?? 'Folder';
 
   return (
     <div className="page notes-page">
       <div className="page-header">
         <div>
-          <h1>Notes <Emo e="📝" /></h1>
+          <h1>Notes <Emo /></h1>
           <p>Your thoughts, plans and ideas, safely kept and easy to find.</p>
         </div>
         <div className="row wrap">
@@ -122,7 +125,7 @@ export function NotesPage() {
       <div className={cx('kb-layout', openId && 'has-open', showFolders && 'show-folders')}>
         <aside className="kb-side card" aria-label="Note folders">
           <nav className="kb-scopes">
-            {([['all', 'All notes', <FileText key="a" size={15} />], ['favorites', 'Favorites', <Star key="f" size={15} />], ['unfiled', 'Not in a folder', <NotebookPen key="u" size={15} />]] as const).map(([k, label, icon]) => (
+            {([['all', 'All notes', <FileText key="a" size={15} />], ['favorites', 'Pinned', <Pin key="f" size={15} />], ['unfiled', 'Not in a folder', <NotebookPen key="u" size={15} />]] as const).map(([k, label, icon]) => (
               <button key={k} type="button" className={cx('tree-row tree-label', scope === k && 'active')} onClick={() => setScope(k)}>{icon}<span>{label}</span></button>
             ))}
           </nav>
@@ -168,7 +171,7 @@ export function NotesPage() {
                     onClick={() => select(n.id)} onKeyDown={(e) => { if (e.key === 'Enter') select(n.id); }}>
                     <div className="row-between" style={{ gap: 6 }}>
                       <strong className="truncate">{n.title || <span className="muted">Untitled</span>}</strong>
-                      {n.pinned && <Star size={14} className="fav-star" aria-label="Favorite" />}
+                      {n.pinned && <Pin size={14} className="fav-star" aria-label="Pinned" />}
                     </div>
                     <div className="kb-snippet">{noteSnippet(n) || <span className="muted">Empty note</span>}</div>
                     <div className="kb-meta">
@@ -280,8 +283,8 @@ export function NoteEditor({ note, onClose, onDelete, navigate }: { note: Note; 
       <div className="row-between note-editor-head">
         <span className={cx('save-state', !saved && 'pending')} aria-live="polite">{saved ? 'Saved' : 'Saving…'}</span>
         <div className="row" style={{ gap: 4 }}>
-          <IconButton small label={note.pinned ? 'Remove from favorites' : 'Add to favorites'} active={note.pinned} onClick={() => dispatch({ type: 'note/setFavorite', id: note.id, favorite: !note.pinned })}>
-            {note.pinned ? <StarOff size={15} /> : <Star size={15} />}
+          <IconButton small label={note.pinned ? 'Unpin note' : 'Pin note'} active={note.pinned} onClick={() => dispatch({ type: 'note/setFavorite', id: note.id, favorite: !note.pinned })}>
+            {note.pinned ? <StarOff size={15} /> : <Pin size={15} />}
           </IconButton>
           <IconButton small label="Version history" onClick={() => { flush(); setHistoryOpen(true); }}><History size={15} /></IconButton>
           <IconButton small danger label="Delete note" onClick={() => { flush(); onDelete(); }}><Trash2 size={15} /></IconButton>
@@ -338,7 +341,7 @@ function HistoryModal({ note, onClose, onRestored }: { note: Note; onClose: () =
   };
   const reasonLabel = { edit: 'Before edits', delete: 'Before deleting', 'restore-version': 'Before restoring', import: 'Imported' } as const;
   return (
-    <Modal open onClose={onClose} title="🕰️ Version history" footer={<>
+    <Modal open onClose={onClose} title="Version history" footer={<>
       <Button variant="ghost" onClick={onClose}>Close</Button>
       <Button onClick={restore} disabled={!sel}>Restore this version</Button>
     </>}>

@@ -19,7 +19,7 @@ function record(kind: ActivityRecord['kind'], refId: string, item: object, at: s
 }
 
 /** Items that disappeared are remembered; items that came back (Undo) are forgotten again. */
-function trackRemovals(before: AppData, next: AppData, at: string): AppData {
+function trackRemovals(before: AppData, next: AppData, at: string, action: Action): AppData {
   if (before.tasks === next.tasks && before.habits === next.habits && before.goals === next.goals) return next;
   const add: ActivityRecord[] = [];
   const back = new Set<string>();
@@ -30,7 +30,8 @@ function trackRemovals(before: AppData, next: AppData, at: string): AppData {
     for (const x of a) if (!now.has(x.id)) add.push(record(kind, x.id, x, at, (x as { goalId?: string }).goalId));
     for (const x of b) if (!was.has(x.id)) back.add(activityId(kind, x.id));
   };
-  diff('task', before.tasks, next.tasks);
+  // Reopening a repeating task takes back the repeat it made: that one never happened, so nothing is remembered.
+  if (action.type !== 'task/toggle' && action.type !== 'task/update') diff('task', before.tasks, next.tasks);
   diff('habit', before.habits, next.habits);
   diff('goal', before.goals, next.goals);
   if (before.goals !== next.goals) {
@@ -158,7 +159,7 @@ export function withHistory(before: AppData, next: AppData, action: Action, tz: 
   const tick = action.type === 'history/tick';
   if ((next === before && !tick) || SKIP.has(action.type)) return next;
   const ctx: Ctx = { tz, today: dayOf(action.at, tz) };
-  let out = trackRemovals(before, next, action.at);
+  let out = trackRemovals(before, next, action.at, action);
   out = trackCompletion(before, out, action.at, ctx);
   out = trackLevels(before, out, action.at, ctx, tick);
   return tick ? closeMonths(out, action.at, ctx) : out;

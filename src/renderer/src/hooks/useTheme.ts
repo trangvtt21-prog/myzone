@@ -1,53 +1,35 @@
-import { useEffect, useState } from 'react';
-import { create } from 'zustand';
-import { THEME_PALETTES } from '@shared/schema';
-import type { ThemePalette } from '@shared/types';
+import { useEffect } from 'react';
 import { useSettings } from '../store/useAppStore';
+import { useMediaQuery } from './useMediaQuery';
 
-/**
- * A palette shown temporarily from the Theme Gallery ("Preview"), without
- * saving it. Cleared on Apply, Cancel, or when leaving Settings.
- */
-export const usePalettePreview = create<{ preview: ThemePalette | null; setPreview(p: ThemePalette | null): void }>((set) => ({
-  preview: null,
-  setPreview: (preview) => set({ preview }),
-}));
+export type Mode = 'light' | 'dark';
 
-const validPalette = (p: unknown): ThemePalette => ((THEME_PALETTES as readonly string[]).includes(p as string) ? (p as ThemePalette) : 'classic');
-
-/** The palette on screen right now: the preview if any, else the saved one. */
-export function useActivePalette(): ThemePalette {
-  const { appearance } = useSettings();
-  const preview = usePalettePreview((s) => s.preview);
-  return preview ?? validPalette(appearance?.palette);
+/** The mode on screen: the saved choice, or the device's when it is set to "system". */
+export function useMode(): Mode {
+  const { theme } = useSettings();
+  const systemDark = useMediaQuery('(prefers-color-scheme: dark)');
+  return theme === 'system' ? (systemDark ? 'dark' : 'light') : theme;
 }
 
-/** Applies light/dark/system mode to <html data-theme> and the palette to <html data-palette>. */
+/** Applies the mode and the motion setting to <html>. Used once per window; everything else is CSS tokens. */
 export function useApplyTheme() {
-  const { theme } = useSettings();
-  const palette = useActivePalette();
-  const [systemDark, setSystemDark] = useState(() => window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false);
+  const { theme, motion } = useSettings();
+  const mode = useMode();
+  const systemCalm = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const calm = motion === 'reduced' || (motion !== 'full' && systemCalm);
 
   useEffect(() => {
-    const mq = window.matchMedia?.('(prefers-color-scheme: dark)');
-    if (!mq) return;
-    const on = (e: MediaQueryListEvent) => setSystemDark(e.matches);
-    mq.addEventListener('change', on);
-    return () => mq.removeEventListener('change', on);
-  }, []);
-
-  const resolved = theme === 'system' ? (systemDark ? 'dark' : 'light') : theme;
-  useEffect(() => {
-    document.documentElement.dataset.theme = resolved;
-  }, [resolved]);
-  useEffect(() => {
-    document.documentElement.dataset.palette = palette;
+    const root = document.documentElement;
+    root.dataset.theme = mode;
+    root.dataset.motion = calm ? 'reduced' : 'full';
+    // From here on the stylesheet colours the page, not build/theme-boot.mjs.
+    root.style.backgroundColor = '';
     // Keep the mobile browser bar in step with the background.
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) {
-      const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
-      if (bg) meta.setAttribute('content', bg);
-    }
-  }, [palette, resolved]);
-  return resolved;
+    const bg = getComputedStyle(root).getPropertyValue('--bg').trim();
+    if (bg) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg);
+  }, [mode, calm]);
+  useEffect(() => {
+    try { localStorage.setItem('myzone:boot', JSON.stringify({ theme, motion })); } catch { /* private window: only the first paint is affected */ }
+  }, [theme, motion]);
+  return mode;
 }

@@ -7,7 +7,7 @@ import { Emo } from '../components/Emo';
 import { GoalsNav } from '../components/goals/GoalBits';
 import { Card, CheckButton, EmptyState, Segmented, cx } from '../components/ui';
 import { useGrowthCtx } from '../hooks/useNow';
-import { CloudStarArt } from '../illustrations';
+import { GoalsArt } from '../illustrations/cosmos';
 import { dayName } from '../lib/fmt';
 import { useData, useDispatch } from '../store/useAppStore';
 
@@ -29,13 +29,13 @@ export function MilestonesPage() {
   ];
   return (
     <div className="page">
-      <div className="page-header"><div><h1>Milestones <Emo e="🌼" /></h1><p>The steps along the way, from all of your goals.</p></div>
+      <div className="page-header"><div><h1>Milestones <Emo /></h1><p>The steps along the way, from all of your goals.</p></div>
         <Segmented label="Milestones shown" value={view} onChange={setView} options={[{ value: 'open', label: `To reach (${open.length})` }, { value: 'done', label: `Reached (${done.length})` }]} /></div>
       <GoalsNav />
-      {groups.every((x) => !x.items.length) ? <Card><EmptyState art={<CloudStarArt />} title={view === 'open' ? 'No open milestones' : 'No milestones reached yet'} text="Add milestones on a goal’s page to break it into steps." /></Card>
+      {groups.every((x) => !x.items.length) ? <Card><EmptyState art={<GoalsArt />} title={view === 'open' ? 'No open milestones' : 'No milestones reached yet'} text="Add milestones on a goal’s page to break it into steps." /></Card>
         : groups.filter((x) => x.items.length).map((gr) => (
           <Card key={gr.title}>
-            <div className="card-title"><h2><Emo e="🚩" icon={Flag} tone="gold" />{' '}{gr.title}</h2><span className="muted">{gr.items.length}</span></div>
+            <div className="card-title"><h2><Emo icon={Flag} tone="gold" />{' '}{gr.title}</h2><span className="muted">{gr.items.length}</span></div>
             <div className="list">
               {gr.items.map(({ g, m }) => {
                 const own = tasks.filter((t) => t.goalId === g.id && t.milestoneId === m.id);

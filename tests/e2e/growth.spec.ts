@@ -2,11 +2,13 @@ import { _electron as electron, expect, test, type ElectronApplication, type Pag
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { readySettings } from './ready';
 
 // v2.0: goals with numbers and monthly plans, Growth Analytics, reflections, saved reports.
 const root = path.resolve(__dirname, '../..');
 
 async function launch(userData: string) {
+  readySettings(userData);
   const app = await electron.launch({ args: [root, '--no-sandbox'], env: { ...process.env, MYZONE_USER_DATA: userData, MYZONE_LIBRARY_DIR: path.join(userData, 'library'), NODE_ENV: 'production' } });
   await expect.poll(() => app.windows().find((p) => !p.url().includes('#/widget')), { timeout: 20_000 }).toBeTruthy();
   const dash = app.windows().find((p) => !p.url().includes('#/widget'))!;
@@ -26,7 +28,7 @@ test('annual goal: form, progress, corrections, status, report, reflection and e
   dash.on('pageerror', (e) => errors.push(e.message));
 
   // A habit that does not count for any goal until it is linked.
-  await dash.getByRole('link', { name: 'Habits' }).click();
+  await dash.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Habits', exact: true }).click();
   await dash.getByRole('button', { name: 'New habit' }).first().click();
   await dash.getByLabel('Habit', { exact: true }).fill('Read before bed');
   await dash.getByRole('button', { name: 'Create habit' }).click();
@@ -89,7 +91,7 @@ test('annual goal: form, progress, corrections, status, report, reflection and e
   await dash.getByRole('button', { name: 'Resume' }).click();
 
   // Monthly report, drill-down to the goal, saved as CSV and PDF.
-  await go(dash, '/stats');
+  await go(dash, '/growth');
   const row = dash.locator('.goal-table tbody tr').filter({ hasText: 'Read 24 books' });
   await expect(row).toContainText('20.8%');
   const csv = path.join(userData, 'month.csv');
@@ -105,29 +107,29 @@ test('annual goal: form, progress, corrections, status, report, reflection and e
   await expect(dash.getByRole('heading', { name: 'Read 24 books' })).toBeVisible();
 
   // Every Growth Analytics page opens; a month in the year opens its report.
-  for (const p of ['yearly', 'weekly', 'goals', 'habits', 'tasks', 'review']) {
-    await go(dash, `/stats/${p}`);
+  for (const p of ['yearly', 'goals', 'habits', 'tasks', 'review']) {
+    await go(dash, `/growth/${p}`);
     await expect(dash.locator('.sub-tab.active')).toBeVisible();
     await expect(dash.getByText(/Something went wrong|NaN|undefined|Infinity/)).toHaveCount(0);
   }
-  await go(dash, '/stats/yearly');
+  await go(dash, '/growth/yearly');
   await dash.locator('.month-buttons a, .month-buttons button').first().click();
   await expect(dash.locator('.page-header.sub h2')).toContainText('January');
 
   // Optional monthly reflection.
-  await go(dash, '/stats/reflection');
+  await go(dash, '/growth/reflection');
   await dash.locator('.journal textarea').first().fill('I read every evening.');
   await dash.getByRole('button', { name: 'Save reflection' }).click();
   await expect(dash.getByText(/^Saved /)).toBeVisible();
 
   await quit(app);
   ({ app, dash } = await launch(userData));
-  await go(dash, '/stats/reflection');
+  await go(dash, '/growth/reflection');
   await expect(dash.locator('.journal textarea').first()).toHaveValue('I read every evening.');
   await go(dash, `/goals/${goal.id}`);
   await expect(dash.locator('.big-number').first()).toHaveText('5');
   const d = readData(userData);
-  expect(d.schemaVersion).toBe(5);
+  expect(d.schemaVersion).toBe(6);
   expect(d.goalProgress.filter((p: any) => p.kind === 'entry')).toHaveLength(3); // nothing was overwritten
   expect(errors).toEqual([]);
   await quit(app);

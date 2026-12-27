@@ -2,12 +2,14 @@ import { _electron as electron, expect, test, type ElectronApplication, type Pag
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { readySettings } from './ready';
 
 const root = path.resolve(__dirname, '../..');
 const shots = path.join(root, 'test-results', 'screens');
 fs.mkdirSync(shots, { recursive: true });
 
 async function launch(userData: string) {
+  readySettings(userData);
   const app = await electron.launch({
     args: [root, '--no-sandbox'],
     env: { ...process.env, MYZONE_USER_DATA: userData, MYZONE_LIBRARY_DIR: path.join(userData, 'library'), NODE_ENV: 'production' },
@@ -38,7 +40,7 @@ test('dashboard and widget share data, and it survives a restart', async () => {
   expect(bad.ok).toBe(false);
 
   // Add a task in the dashboard -> appears in widget.
-  await dash.getByRole('link', { name: 'To-do' }).click();
+  await dash.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'To-do', exact: true }).click();
   await dash.getByLabel('New task').fill('Buy flowers');
   await dash.getByRole('button', { name: 'Add', exact: true }).click();
   await expect(dash.getByText('Buy flowers')).toBeVisible();
@@ -54,7 +56,7 @@ test('dashboard and widget share data, and it survives a restart', async () => {
   await expect(dash.getByText('Call mom')).toBeVisible();
 
   // Create a goal.
-  await dash.getByRole('link', { name: 'Goals' }).click();
+  await dash.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Goals', exact: true }).click();
   await dash.getByRole('button', { name: 'New goal' }).first().click();
   await dash.getByLabel('Goal name').fill('Finish portfolio');
   await dash.getByRole('button', { name: 'Create goal' }).click();
@@ -64,15 +66,15 @@ test('dashboard and widget share data, and it survives a restart', async () => {
   await expect(dash.getByText('days', { exact: true }).first()).toBeVisible();
 
   // Habit with check-in.
-  await dash.getByRole('link', { name: 'Habits' }).click();
+  await dash.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Habits', exact: true }).click();
   await dash.getByRole('button', { name: 'New habit' }).first().click();
   await dash.getByLabel('Habit', { exact: true }).fill('Drink water');
   await dash.getByRole('button', { name: 'Create habit' }).click();
   await dash.getByRole('checkbox', { name: /Check in Drink water for today/ }).click();
-  await expect(dash.locator('.streak').first()).toContainText('1');
+  await expect(dash.locator('.habit-facts').first()).toContainText('1');
 
   // Note.
-  await dash.getByRole('link', { name: 'Notes' }).click();
+  await dash.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Notes', exact: true }).click();
   await dash.getByRole('button', { name: 'New note' }).first().click();
   await dash.getByLabel('Note title').fill('Ideas');
   await dash.getByLabel('Note text').fill('Pastel stickers');
@@ -80,9 +82,9 @@ test('dashboard and widget share data, and it survives a restart', async () => {
   await expect(dash.getByText('Pastel stickers')).toBeVisible();
 
   // Stats page renders charts.
-  await dash.getByRole('link', { name: 'Growth Analytics' }).click();
+  await dash.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Growth Analytics', exact: true }).click();
   await expect(dash.getByRole('heading', { name: 'Growth Analytics' })).toBeVisible();
-  await dash.getByRole('link', { name: 'Weekly' }).click();
+  await dash.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Statistics', exact: true }).click();
   await expect(dash.getByText('Tasks completed per day')).toBeVisible();
   await expect(dash.locator('.recharts-surface').first()).toBeVisible();
 
@@ -90,7 +92,7 @@ test('dashboard and widget share data, and it survives a restart', async () => {
   const onTop = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().map((w) => ({ title: w.getTitle(), top: w.isAlwaysOnTop() })));
   expect(onTop.find((w) => w.title.includes('widget'))?.top).toBe(true);
 
-  await dash.getByRole('link', { name: 'Home' }).click();
+  await dash.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Home', exact: true }).click();
   await dash.waitForTimeout(800);
   await dash.screenshot({ path: path.join(shots, 'home.png') });
   await widget.screenshot({ path: path.join(shots, 'widget.png') });
@@ -101,13 +103,13 @@ test('dashboard and widget share data, and it survives a restart', async () => {
   // Restart: everything is still there.
   app = await launch(userData);
   ({ dash, widget } = await windows(app));
-  await dash.getByRole('link', { name: 'To-do' }).click();
+  await dash.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'To-do', exact: true }).click();
   await expect(dash.getByRole('heading', { name: /To-do/ })).toBeVisible();
   await expect(dash.getByRole('listitem').filter({ hasText: 'Buy flowers' })).toBeVisible();
   await expect(dash.getByRole('listitem').filter({ hasText: 'Call mom' })).toBeVisible();
-  await dash.getByRole('link', { name: 'Goals' }).click();
+  await dash.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Goals', exact: true }).click();
   await expect(dash.getByRole('heading', { name: 'Finish portfolio' })).toBeVisible();
-  await dash.getByRole('link', { name: 'Notes' }).click();
+  await dash.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Notes', exact: true }).click();
   await expect(dash.getByText('Pastel stickers')).toBeVisible();
   await app.close();
 

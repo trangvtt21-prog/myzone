@@ -2,6 +2,7 @@ import { _electron as electron, expect, test, type ElectronApplication, type Pag
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { readySettings } from './ready';
 
 const root = path.resolve(__dirname, '../..');
 const shots = path.join(root, 'test-results', 'screens');
@@ -13,6 +14,7 @@ const keyIn = (ms: number, tz = HCM) => new Intl.DateTimeFormat('en-CA', { timeZ
 const addDays = (key: string, n: number) => { const [y, m, d] = key.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
 
 async function launch(userData: string) {
+  readySettings(userData);
   return electron.launch({ args: [root, '--no-sandbox'], env: { ...process.env, MYZONE_USER_DATA: userData, MYZONE_LIBRARY_DIR: path.join(userData, 'library'), NODE_ENV: 'production', TZ: 'Asia/Ho_Chi_Minh' } });
 }
 async function dashboard(app: ElectronApplication): Promise<Page> {
@@ -36,10 +38,10 @@ test('calendar: views, events, recurrence, drag and drop, linked tasks/goals/hab
 
   let app = await launch(userData);
   let dash = await dashboard(app);
-  await dash.getByRole('link', { name: 'Calendar', exact: true }).click();
+  await dash.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Calendar', exact: true }).click();
   await expect(dash.getByRole('heading', { name: 'Calendar', level: 1 })).toBeVisible();
   await expect(dash.getByText(/Asia\/Ho Chi Minh|Asia\/Ho_Chi_Minh|Ho Chi Minh/).first()).toBeVisible();
-  expect(readData(userData).schemaVersion).toBe(5);
+  expect(readData(userData).schemaVersion).toBe(6);
 
   // Linked task shows on its due date (month view), and habit summary appears.
   const todayCell = dash.locator(`[data-day="${today}"]`).first();
@@ -163,9 +165,9 @@ test('calendar: views, events, recurrence, drag and drop, linked tasks/goals/hab
   await dash.screenshot({ path: path.join(shots, 'calendar-month.png') });
 
   // ---- Time zone: show the calendar in New York; the event keeps its own zone ----
-  await dash.getByRole('link', { name: 'Settings', exact: true }).click();
+  await dash.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Settings', exact: true }).click();
   await dash.getByLabel('Calendar time zone').selectOption('America/New_York');
-  await dash.getByRole('link', { name: 'Calendar', exact: true }).click();
+  await dash.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Calendar', exact: true }).click();
   await dash.getByRole('tab', { name: 'Week' }).click();
   // 14:00 in Ho Chi Minh City = 02:00 the same day in New York (UTC-5)
   await expect(dash.locator('.cal-block').filter({ hasText: 'Coffee with Lan' })).toContainText('2:00');
@@ -180,12 +182,12 @@ test('calendar: views, events, recurrence, drag and drop, linked tasks/goals/hab
   await app.close();
   app = await launch(userData);
   dash = await dashboard(app);
-  await dash.getByRole('link', { name: 'Calendar', exact: true }).click();
+  await dash.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Calendar', exact: true }).click();
   await dash.getByRole('tab', { name: 'Month' }).click();
   await expect(dash.getByText('Choir practice').first()).toBeVisible();
-  await dash.getByRole('link', { name: 'Goals', exact: true }).click();
+  await dash.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Goals', exact: true }).click();
   await expect(dash.locator('[data-goal-id="g-portfolio"]')).toBeVisible();
-  await dash.getByRole('link', { name: 'To-do', exact: true }).click();
+  await dash.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'To-do', exact: true }).click();
   await expect(dash.getByRole('listitem').filter({ hasText: 'Email clients' })).toBeVisible();
   await settle(dash);
   data = readData(userData);

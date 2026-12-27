@@ -2,6 +2,7 @@ import { _electron as electron, expect, test, type ElectronApplication, type Pag
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { readySettings } from './ready';
 
 const root = path.resolve(__dirname, '../..');
 const shots = path.join(root, 'test-results', 'screens');
@@ -9,6 +10,7 @@ fs.mkdirSync(shots, { recursive: true });
 const fixture = path.join(root, 'tests', 'unit', 'fixtures', 'v1-data.json');
 
 async function launch(userData: string) {
+  readySettings(userData);
   return electron.launch({ args: [root, '--no-sandbox'], env: { ...process.env, MYZONE_USER_DATA: userData, MYZONE_LIBRARY_DIR: path.join(userData, 'library'), NODE_ENV: 'production' } });
 }
 async function dashboard(app: ElectronApplication): Promise<Page> {
@@ -30,7 +32,7 @@ test('v1 data migrates with a backup, Phase 1 features work, and rollback restor
   let dash = await dashboard(app);
 
   // ---- Migration: banner, pre-migration backup equals the v1 file, nothing lost ----
-  await expect(dash.getByText(/Your previous data was backed up first/)).toBeVisible();
+  await expect(dash.getByText(/Your data was backed up first/)).toBeVisible();
   const backups = fs.readdirSync(path.join(userData, 'backups'));
   const pre = backups.find((f) => f.includes('pre-migration'))!;
   expect(pre).toBeTruthy();
@@ -40,10 +42,10 @@ test('v1 data migrates with a backup, Phase 1 features work, and rollback restor
   expect(migrated.goals.find((g: any) => g.id === 'g-ielts').someFutureField).toEqual({ keep: 'me' });
 
   // ---- Goals page: categories, grouping, filters, search, sort ----
-  await dash.getByRole('link', { name: 'Goals', exact: true }).click();
-  await expect(dash.getByRole('tab', { name: /Career & Work/ })).toBeVisible();
+  await dash.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Goals', exact: true }).click();
+  await expect(dash.getByRole('tab', { name: /Career/ })).toBeVisible();
   const portfolio = dash.locator('[data-goal-id="g-portfolio"]');
-  await expect(portfolio).toContainText('Career & Work');
+  await expect(portfolio).toContainText('Career');
   await expect(dash.locator('[data-goal-id="g-ielts"]')).toContainText('Learning');
   await expect(portfolio).toContainText('33%'); // 1 of 2 milestones + 1 open general task
   await dash.getByRole('tab', { name: /Learning/ }).click();
@@ -79,7 +81,7 @@ test('v1 data migrates with a backup, Phase 1 features work, and rollback restor
   // ---- New goal in a category, with priority ----
   await dash.getByRole('button', { name: 'New goal' }).first().click();
   await dash.getByLabel('Goal name').fill('Run a half marathon');
-  await dash.getByLabel('Category', { exact: true }).selectOption({ label: '💪 Health & Lifestyle' });
+  await dash.getByLabel('Category', { exact: true }).selectOption({ label: '🌿 Health & Lifestyle' });
   await dash.getByLabel('Priority', { exact: true }).selectOption('high');
   await dash.getByRole('button', { name: 'Create goal' }).click();
   await dash.getByRole('link', { name: 'Run a half marathon' }).click();
@@ -118,11 +120,12 @@ test('v1 data migrates with a backup, Phase 1 features work, and rollback restor
   await expect(dash.locator('.milestone-card')).toHaveCount(2);
 
   // Milestone tasks are real tasks in the to-do list, linked back to the goal
-  await dash.getByRole('link', { name: 'To-do', exact: true }).click();
+  await dash.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'To-do', exact: true }).click();
+  await dash.getByRole('tab', { name: /^All/ }).click(); // it has no due date, so it is not in Today
   await expect(dash.getByRole('listitem').filter({ hasText: 'Three runs a week' })).toContainText('Run a half marathon · Run 10 km');
 
   // ---- Countdown stays connected to the right goal ----
-  await dash.getByRole('link', { name: 'Countdown', exact: true }).click();
+  await dash.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Countdown', exact: true }).click();
   const card = dash.locator('[data-goal-id]').filter({ hasText: 'Run a half marathon' });
   await card.getByRole('link', { name: 'Run a half marathon' }).click();
   await expect(dash).toHaveURL(/#\/goals\/[\w-]+$/);
@@ -146,17 +149,17 @@ test('v1 data migrates with a backup, Phase 1 features work, and rollback restor
   await quit(app);
   app = await launch(userData);
   dash = await dashboard(app);
-  await dash.getByRole('link', { name: 'Goals', exact: true }).click();
+  await dash.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Goals', exact: true }).click();
   await expect(dash.getByRole('link', { name: 'Run a half marathon' })).toBeVisible();
   await expect(dash.getByRole('tab', { name: /Adventures/ })).toBeVisible();
   expect(fs.readdirSync(path.join(userData, 'backups')).filter((f) => f.includes('pre-migration'))).toHaveLength(1);
 
   // ---- Rollback to the pre-migration backup from Settings ----
-  await dash.getByRole('link', { name: 'Settings', exact: true }).click();
+  await dash.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Settings', exact: true }).click();
   await dash.getByRole('list', { name: 'Backups' }).getByRole('listitem').filter({ hasText: 'Before the app upgraded your data' }).getByRole('button', { name: 'Restore' }).click();
   await dash.getByRole('button', { name: 'Restore', exact: true }).last().click();
   await expect(dash.getByText(/Backup restored/)).toBeVisible();
-  await dash.getByRole('link', { name: 'Goals', exact: true }).click();
+  await dash.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Goals', exact: true }).click();
   await expect(dash.getByRole('link', { name: 'Run a half marathon' })).toHaveCount(0);
   await expect(dash.getByRole('tab', { name: /Adventures/ })).toHaveCount(0);
   await expect(dash.locator('[data-goal-id="g-portfolio"]')).toBeVisible();

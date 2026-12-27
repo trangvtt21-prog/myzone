@@ -17,10 +17,13 @@ export const TABLES = [
   'categories', 'goals', 'milestones', 'tasks', 'habits', 'habit_logs', 'events', 'external_events',
   'notes', 'folders', 'documents',
   'goal_progress', 'activity_log', 'reviews', // v5
+  'countdowns', // v6
   'migration_log',
 ] as const;
 /** Tables added in data version 5 (app 2.0). */
 export const V5_TABLES = ['goal_progress', 'activity_log', 'reviews'] as const;
+/** Tables added in data version 6 (Myzone). */
+export const V6_TABLES = ['countdowns'] as const;
 export type TableName = (typeof TABLES)[number];
 
 export type CategoryKind = 'goal' | 'task' | 'event';
@@ -134,7 +137,7 @@ function row(table: TableName, obj: Obj, position: number, cols: Row['cols'], id
 
 const COLLECTION_KEYS = new Set([
   'schemaVersion', 'goalCategories', 'goals', 'tasks', 'categories', 'habits', 'notes', 'migrationLog',
-  'eventCategories', 'events', 'externalEvents', 'noteFolders', 'docFolders', 'documents', 'goalProgress', 'activityLog', 'reviews',
+  'eventCategories', 'events', 'externalEvents', 'noteFolders', 'docFolders', 'documents', 'goalProgress', 'activityLog', 'reviews', 'countdowns',
 ]);
 
 export interface DocumentMeta { schemaVersion: number; extras: Obj }
@@ -174,6 +177,7 @@ export function toRows(data: AppData): { rows: RowSet; meta: DocumentMeta } {
   (data.goalProgress ?? []).forEach((p, i) => rows.goal_progress.push(row('goal_progress', p as Obj, i, { goal_id: p.goalId, kind: p.kind, date: p.date, month: str(p.month), value: p.value })));
   (data.activityLog ?? []).forEach((a, i) => rows.activity_log.push(row('activity_log', a as Obj, i, { kind: a.kind, ref_id: a.refId, goal_id: str(a.goalId), removed_at: a.removedAt })));
   (data.reviews ?? []).forEach((r, i) => rows.reviews.push(row('reviews', r as Obj, i, { period: r.period, key: r.key })));
+  (data.countdowns ?? []).forEach((c, i) => rows.countdowns.push(row('countdowns', c as Obj, i, { target: c.target, event_id: str(c.eventId), pinned: num(c.pinned) })));
   (data.migrationLog ?? []).forEach((m, i) => rows.migration_log.push(row('migration_log', m as Obj, i, { from_version: m.from, to_version: m.to }, String(i))));
 
   const extras: Obj = {};
@@ -222,6 +226,7 @@ export function fromRows(rows: RowSet, meta: DocumentMeta): AppData {
       activityLog: sorted('activity_log').map((r) => r.data),
       reviews: sorted('reviews').map((r) => r.data),
     } : {}),
+    ...(meta.schemaVersion >= 6 ? { countdowns: sorted('countdowns').map((r) => r.data) } : {}),
   };
   if (__hasMigrationLog !== false && (__hasMigrationLog || rows.migration_log.length)) values.migrationLog = sorted('migration_log').map((r) => r.data);
   // Same key order as the original document, so the JSON text round-trips too.
@@ -245,6 +250,6 @@ export function collectionCounts(d: AppData): Record<string, number> {
     tasks: d.tasks.length, categories: d.categories.length, habits: d.habits.length, habitLogs: d.habits.reduce((s, h) => s + h.checkIns.length, 0),
     eventCategories: d.eventCategories.length, events: d.events.length, externalEvents: d.externalEvents.length, notes: d.notes.length,
     noteFolders: d.noteFolders.length, docFolders: d.docFolders.length, documents: d.documents.length,
-    goalProgress: d.goalProgress?.length ?? 0, activityLog: d.activityLog?.length ?? 0, reviews: d.reviews?.length ?? 0, migrationLog: d.migrationLog?.length ?? 0,
+    goalProgress: d.goalProgress?.length ?? 0, activityLog: d.activityLog?.length ?? 0, reviews: d.reviews?.length ?? 0, countdowns: d.countdowns?.length ?? 0, migrationLog: d.migrationLog?.length ?? 0,
   };
 }

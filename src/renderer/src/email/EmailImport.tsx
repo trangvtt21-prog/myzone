@@ -82,7 +82,7 @@ export function EmailImportModal({ initialTarget, onClose }: { initialTarget: Em
       const action = buildFromEmail(msg, { ...c, body: withText ? c.body : '' }, { data, tz: cal.tz, eventCategoryId: cats.live[0]?.id ?? 'ecat-personal' });
       const ok = await dispatch(action);
       if (!ok) { setError('That could not be saved. Check the details and try again.'); return; }
-      toast(`${TARGET_LABEL[c.target]} created from the email ✉️`);
+      toast(`${TARGET_LABEL[c.target]} created from the email`);
       onClose();
     } catch (err) { setError((err as Error).message); }
   };

@@ -76,6 +76,14 @@ export const formatWall = (w: Wall) => `${pad(w.year, 4)}-${pad(w.month)}-${pad(
 export const wallDateKey = (w: Pick<Wall, 'year' | 'month' | 'day'>) => `${pad(w.year, 4)}-${pad(w.month)}-${pad(w.day)}`;
 
 /** Calendar arithmetic on date keys (no time zone involved). */
+/** Values of a date-and-time field, read as a wall clock in `tz` (not the device's zone). */
+export function toWallInput(iso: string, tz: string): string {
+  const w = instantToWall(Date.parse(iso), tz);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${w.year}-${p(w.month)}-${p(w.day)}T${p(w.hour)}:${p(w.minute)}`;
+}
+export const fromWallInput = (value: string, tz: string) => new Date(wallToInstant(parseWall(value), tz)).toISOString();
+
 export function addDaysKey(key: string, n: number): string {
   const [y, m, d] = key.split('-').map(Number);
   const t = new Date(Date.UTC(y, m - 1, d + n));

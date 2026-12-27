@@ -2,6 +2,7 @@ import { resolve } from 'node:path';
 import { defineConfig } from 'electron-vite';
 import react from '@vitejs/plugin-react';
 import type { Plugin } from 'vite';
+import { themeBoot } from './build/theme-boot.mjs';
 
 // Strict Content-Security-Policy for the packaged app (dev needs Vite's inline HMR scripts).
 const csp: Plugin = {
@@ -37,6 +38,6 @@ export default defineConfig({
   },
   renderer: {
     resolve: { alias: { ...alias, '@': resolve(__dirname, 'src/renderer/src') } },
-    plugins: [react(), csp],
+    plugins: [react(), themeBoot(), csp],
   },
 });

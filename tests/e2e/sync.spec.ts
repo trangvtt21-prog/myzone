@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { readySettings } from './ready';
 
 // Phase 5 UI: connect a (local) Supabase project, create an account, agree,
 // and see data sync. Skipped when no local Supabase stack is running.
@@ -20,7 +21,7 @@ function local(): { url: string; key: string } | null {
 }
 const sb = local();
 
-const launch = (userData: string) => electron.launch({ args: [root, '--no-sandbox'], env: { ...process.env, MYZONE_USER_DATA: userData, MYZONE_LIBRARY_DIR: path.join(userData, 'library'), NODE_ENV: 'production' } });
+const launch = (userData: string) => (readySettings(userData), electron.launch({ args: [root, '--no-sandbox'], env: { ...process.env, MYZONE_USER_DATA: userData, MYZONE_LIBRARY_DIR: path.join(userData, 'library'), NODE_ENV: 'production' } }));
 async function dashboard(app: ElectronApplication): Promise<Page> {
   await expect.poll(() => app.windows().find((p) => !p.url().includes('#/widget')), { timeout: 20_000 }).toBeTruthy();
   const dash = app.windows().find((p) => !p.url().includes('#/widget'))!;
@@ -41,10 +42,10 @@ test('connect, create an account, agree, and sync between two app installs', asy
   // ---- Device A ----
   let app = await launch(a);
   let dash = await dashboard(app);
-  await dash.getByRole('link', { name: 'To-do', exact: true }).click();
+  await dash.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'To-do', exact: true }).click();
   await dash.getByLabel('New task', { exact: true }).fill('Task from device A ☁️');
   await dash.getByLabel('New task', { exact: true }).press('Enter');
-  await dash.getByRole('link', { name: 'Settings', exact: true }).click();
+  await dash.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Settings', exact: true }).click();
   const card = dash.locator('.card', { has: dash.getByRole('heading', { name: 'Private cloud sync' }) });
   await card.scrollIntoViewIfNeeded();
   // The service_role key is refused.
@@ -69,7 +70,7 @@ test('connect, create an account, agree, and sync between two app installs', asy
   // ---- Device B (fresh install) ----
   app = await launch(b);
   dash = await dashboard(app);
-  await dash.getByRole('link', { name: 'Settings', exact: true }).click();
+  await dash.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Settings', exact: true }).click();
   const cardB = dash.locator('.card', { has: dash.getByRole('heading', { name: 'Private cloud sync' }) });
   await cardB.getByLabel('Project URL').fill(sb!.url);
   await cardB.getByLabel('Publishable (anon) key').fill(sb!.key);
@@ -80,11 +81,11 @@ test('connect, create an account, agree, and sync between two app installs', asy
   await cardB.getByRole('button', { name: 'Start' }).click();
   await dash.getByRole('button', { name: 'Yes, start syncing' }).click();
   await expect(cardB.getByTestId('sync-status')).toHaveText('On', { timeout: 20_000 });
-  await dash.getByRole('link', { name: 'To-do', exact: true }).click();
+  await dash.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'To-do', exact: true }).click();
   await expect(dash.getByText('Task from device A ☁️')).toBeVisible();
 
   // History and devices are shown.
-  await dash.getByRole('link', { name: 'Settings', exact: true }).click();
+  await dash.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Settings', exact: true }).click();
   await cardB.getByRole('button', { name: 'Devices' }).click();
   await expect(dash.getByRole('dialog').getByText(/this device/)).toBeVisible();
   await dash.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
@@ -92,7 +93,7 @@ test('connect, create an account, agree, and sync between two app installs', asy
   await cardB.getByRole('button', { name: 'Disconnect this device' }).click();
   await dash.getByRole('dialog').getByRole('button', { name: 'Disconnect' }).click();
   await expect(cardB.getByRole('button', { name: 'Sign in' })).toBeVisible();
-  await dash.getByRole('link', { name: 'To-do', exact: true }).click();
+  await dash.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'To-do', exact: true }).click();
   await expect(dash.getByText('Task from device A ☁️')).toBeVisible();
   await quit(app);
   // No plain-text tokens on disk.

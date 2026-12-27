@@ -87,6 +87,13 @@ const v4ToV5: Migration = (d, ctx) => {
   return { ...d, goalProgress: list('goalProgress'), activityLog: list('activityLog'), reviews: list('reviews'), schemaVersion: 5 };
 };
 
+// ---------- v5 -> v6: first Myzone version (purely additive) ----------
+// Only runs when a backup from the older engine is imported by hand.
+const v5ToV6: Migration = (d, ctx) => {
+  ctx.notes.push('Added countdowns, sub-goals, task times, subtasks, repeats and tags. Existing items are unchanged.');
+  return { ...d, countdowns: Array.isArray(d.countdowns) ? d.countdowns : [], schemaVersion: 6 };
+};
+
 /** migrations[n] upgrades a document from version n to n + 1. */
 const migrations: Record<number, Migration> = {
   0: (d) => ({ ...createEmptyData(), ...d, goalCategories: [], eventCategories: [], events: [], externalEvents: [], noteFolders: [], docFolders: [], documents: [], schemaVersion: 1 }),
@@ -94,6 +101,7 @@ const migrations: Record<number, Migration> = {
   2: v2ToV3,
   3: v3ToV4,
   4: v4ToV5,
+  5: v5ToV6,
 };
 
 export interface DroppedItem { collection: string; item: unknown; error: string }
@@ -109,7 +117,7 @@ export interface LoadResult {
   dropped: DroppedItem[];
 }
 
-const COLLECTIONS = ['goalCategories', 'goals', 'tasks', 'categories', 'habits', 'notes', 'eventCategories', 'events', 'externalEvents', 'noteFolders', 'docFolders', 'documents', 'goalProgress', 'activityLog', 'reviews'] as const;
+const COLLECTIONS = ['goalCategories', 'goals', 'tasks', 'categories', 'habits', 'notes', 'eventCategories', 'events', 'externalEvents', 'noteFolders', 'docFolders', 'documents', 'goalProgress', 'activityLog', 'reviews', 'countdowns'] as const;
 
 /**
  * Bring any stored document up to the current schema. Unknown fields are kept.
@@ -182,6 +190,7 @@ export function migrateAndValidate(raw: unknown, now: string = new Date().toISOS
     goalProgress: pick('goalProgress'),
     activityLog: pick('activityLog'),
     reviews: pick('reviews'),
+    countdowns: pick('countdowns'),
     ...(log.success && log.data ? { migrationLog: log.data } : {}),
   } as AppData;
   return finish(data, true, dropped);
